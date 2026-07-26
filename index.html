@@ -1110,107 +1110,20 @@ tr:hover td { background: var(--primary-light); }
 <!-- Modals -->
 <div id="modal-container"></div>
 
-<script async onload="initSupabase()" onerror="initSupabase()" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 // ============================================================
-// DATA LAYER (Supabase + localStorage)
-// ============================================================
+// DATA LAYER (fetch API)
 const STORAGE_KEY = 'xinyu_data';
-
 const SUPABASE_URL = 'https://wnsenukwjvrsosqedtqf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_YgjW-z00uCKx-yeu6AyN5w_8A-W7IgJ';
-let supabase = null;
-let supabaseConnected = false;
-
-function initSupabase() {
-  try {
-    if (window.supabase) {
-      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      pullFromSupabase().then(() => subscribeToSupabase());
-    }
-  } catch (e) { console.warn('Supabase init failed:', e); }
-}
-
-function loadData() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw) return JSON.parse(raw);
-  return { patients: [], consultations: [], appointments: [], vacations: [] };
-}
-
-function saveData(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-
-let DATA = loadData();
-
-function persist() {
-  saveData(DATA);
-  pushToSupabase();
-}
-
-let syncTimer = null;
-function pushToSupabase() {
-  if (!supabase) return;
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    try {
-      const { error } = await supabase
-        .from('sync_data')
-        .upsert({ id: 'main', data: DATA }, { onConflict: 'id' });
-      if (!error) supabaseConnected = true;
-    } catch (e) { console.warn('Sync push failed:', e); }
-  }, 500);
-}
-
-async function pullFromSupabase() {
-  if (!supabase) return;
-  try {
-    const { data, error } = await supabase
-      .from('sync_data')
-      .select('data')
-      .eq('id', 'main')
-      .single();
-    if (error || !data) return;
-    const remote = data.data;
-    if (!remote || !remote.patients) return;
-    const localCount = DATA.patients.length + DATA.consultations.length + DATA.appointments.length + DATA.vacations.length;
-    const remoteCount = (remote.patients?.length || 0) + (remote.consultations?.length || 0) + (remote.appointments?.length || 0) + (remote.vacations?.length || 0);
-    if (remoteCount >= localCount) {
-      DATA = remote;
-      saveData(DATA);
-      supabaseConnected = true;
-    } else {
-      pushToSupabase();
-      supabaseConnected = true;
-    }
-  } catch (e) { console.warn('Sync pull failed:', e); }
-}
-
-function subscribeToSupabase() {
-  if (!supabase) return;
-  try {
-    supabase
-      .channel('sync_data_changes')
-      .on('postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'sync_data', filter: 'id=eq.main' },
-        (payload) => {
-          const remote = payload.new.data;
-          if (remote && remote.patients) {
-            DATA = remote;
-            saveData(DATA);
-            const activePage = document.querySelector('.page.active');
-            if (activePage) {
-              const pageName = activePage.id.replace('page-', '');
-              renderPage(pageName === 'consultation' ? 'consultation' : pageName);
-            }
-            showToast('📡 数据已从云端同步');
-          }
-        }
-      )
-      .subscribe();
-  } catch (e) { console.warn('Realtime subscribe failed:', e); }
-}
-
+function loadData(){const r=localStorage.getItem(STORAGE_KEY);return r?JSON.parse(r):{patients:[],consultations:[],appointments:[],vacations:[]}}
+function saveData(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d))}
+let DATA=loadData();let syncTimer=null,syncPollTimer=null,lastSyncHash='';
+function persist(){saveData(DATA);pushToSupabase()}
+async function pushToSupabase(){clearTimeout(syncTimer);syncTimer=setTimeout(async()=>{try{await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main',{method:'PATCH',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({data:DATA,updated_at:new Date().toISOString()})})}catch(e){}},500)}
+async function pullFromSupabase(){try{const r=await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main&select=data,updated_at',{headers:{apikey:SUPABASE_KEY}});const a=await r.json();if(!a||!a.length)return;const rm=a[0].data;if(!rm||!rm.patients)return;const lc=DATA.patients.length+DATA.consultations.length+DATA.appointments.length+DATA.vacations.length;const rc=(rm.patients?.length||0)+(rm.consultations?.length||0)+(rm.appointments?.length||0)+(rm.vacations?.length||0);if(rc>=lc){DATA=rm;saveData(DATA);lastSyncHash=JSON.stringify(rm)}else pushToSupabase()}catch(e){}}
+function startSyncPolling(){if(syncPollTimer)return;syncPollTimer=setInterval(async()=>{try{const r=await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main&select=data,updated_at',{headers:{apikey:SUPABASE_KEY}});const a=await r.json();if(!a||!a.length)return;const rm=a[0].data;if(!rm||!rm.patients)return;const h=JSON.stringify(rm);if(h!==lastSyncHash){lastSyncHash=h;DATA=rm;saveData(DATA);const pg=document.querySelector('.page.active');if(pg){const n=pg.id.replace('page-','');renderPage(n==='consultation'?'consultation':n)}}}catch(e){}},8000)}
+pullFromSupabase().then(()=>startSyncPolling());
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
 // ============================================================
