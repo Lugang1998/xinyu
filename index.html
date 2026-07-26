@@ -1,0 +1,3209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心语咨询排课</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F8F5F0;
+  --surface: #FFFFFF;
+  --surface-hover: #F0EDE8;
+  --primary: #5B8A72;
+  --primary-light: #E8F0EB;
+  --primary-dark: #3D6B54;
+  --accent: #C17B5E;
+  --accent-light: #FDF0EB;
+  --text: #2C2C2C;
+  --text-secondary: #6B6B6B;
+  --text-muted: #9B9B9B;
+  --border: #E8E3DC;
+  --border-light: #F0EDE8;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+  --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --sidebar-w: 240px;
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --tag-initial: #5B8A72;
+  --tag-initial-bg: #E8F0EB;
+  --tag-followup: #C17B5E;
+  --tag-followup-bg: #FDF0EB;
+  --tag-inpatient: #6B7DB3;
+  --tag-inpatient-bg: #EEF0F8;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Sidebar */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+.sidebar-brand {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.sidebar-brand h1 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  letter-spacing: 0.5px;
+}
+
+.sidebar-brand .subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-weight: 300;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all var(--transition);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+}
+
+.nav-item:hover { background: var(--surface-hover); color: var(--text); }
+.nav-item.active { background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }
+
+.nav-item .icon { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
+
+.nav-divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: 8px 12px;
+}
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-light);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Main */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  padding: 32px 40px;
+  max-width: calc(100vw - var(--sidebar-w));
+}
+
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.3s ease; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.page-header {
+  margin-bottom: 28px;
+}
+
+.page-header h2 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.page-header p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* Stats Cards */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border-light);
+  transition: all var(--transition);
+}
+
+.stat-card:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
+}
+
+.stat-card .stat-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.stat-card .stat-value {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.stat-card.primary .stat-value { color: var(--primary); }
+.stat-card.accent .stat-value { color: var(--accent); }
+.stat-card.info .stat-value { color: #6B7DB3; }
+
+.stat-card .stat-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border-light);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.card-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-header h3 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.card-body { padding: 20px 24px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius-xs);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+  box-shadow: 0 2px 8px rgba(91, 138, 114, 0.3);
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.btn-outline:hover {
+  background: var(--surface-hover);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-danger { background: #E74C3C; color: white; }
+.btn-danger:hover { background: #C0392B; }
+
+.btn-group { display: flex; gap: 8px; }
+
+/* Forms */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg);
+  transition: all var(--transition);
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(91, 138, 114, 0.1);
+  background: var(--surface);
+}
+
+.form-textarea { resize: vertical; min-height: 80px; }
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+}
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 13px;
+}
+
+th {
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+tr:hover td { background: var(--primary-light); }
+
+/* Tags */
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tag-initial { background: var(--tag-initial-bg); color: var(--tag-initial); }
+.tag-followup { background: var(--tag-followup-bg); color: var(--tag-followup); }
+.tag-inpatient { background: var(--tag-inpatient-bg); color: var(--tag-inpatient); }
+
+/* Progress bar */
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--border-light);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.4s ease;
+}
+
+.progress-fill.green { background: var(--primary); }
+.progress-fill.orange { background: var(--accent); }
+.progress-fill.blue { background: #6B7DB3; }
+
+.progress-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  width: 90%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 28px;
+  animation: slideUp 0.25s ease;
+}
+
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+.modal h3 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-light);
+}
+
+/* Appointment calendar */
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.calendar-nav .month-label {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.calendar-day-header {
+  text-align: center;
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.calendar-day {
+  min-height: 80px;
+  padding: 0;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  font-size: 12px;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-day .day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 4px 0 6px;
+  flex-shrink: 0;
+}
+
+.calendar-day .day-num {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.calendar-day .day-total {
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--border-light);
+  padding: 0 4px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+.calendar-day .day-appts {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 4px 4px;
+  min-height: 0;
+}
+
+.calendar-day .day-appt-item {
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.calendar-day .day-appt-item.scheduled { background: #E8F0EB; color: var(--primary-dark); }
+.calendar-day .day-appt-item.completed { background: #F0EDE8; color: var(--text-muted); text-decoration: line-through; }
+.calendar-day .day-appt-item.cancelled { background: #FEE2E2; color: #991B1B; text-decoration: line-through; }
+.calendar-day .day-appt-item.deleted { background: #FEE2E2; color: #991B1B; text-decoration: line-through; }
+
+.calendar-day:hover { background: var(--surface-hover); }
+.calendar-day.today { background: var(--primary-light); }
+.calendar-day.today .day-num { color: var(--primary-dark); font-weight: 700; }
+.calendar-day.other-month { color: var(--text-muted); opacity: 0.5; }
+.calendar-day.selected { background: var(--primary); }
+.calendar-day.selected .day-num { color: white; }
+.calendar-day.selected .day-total { background: rgba(255,255,255,0.2); color: white; }
+.calendar-day.selected .day-appt-item { background: rgba(255,255,255,0.2); color: white; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  background: var(--border-light);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.tab {
+  padding: 8px 20px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border: none;
+  background: none;
+  font-family: inherit;
+  transition: all var(--transition);
+}
+
+.tab.active {
+  background: var(--surface);
+  color: var(--primary-dark);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Empty */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-muted);
+}
+
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+
+/* Conversion rate */
+.conversion-display {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  background: var(--primary-light);
+  border-radius: var(--radius);
+  margin-top: 16px;
+}
+
+.conversion-circle {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: conic-gradient(var(--primary) var(--pct), var(--border-light) var(--pct));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.conversion-circle::after {
+  content: '';
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.conversion-value {
+  position: relative;
+  z-index: 1;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.conversion-detail { font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { width: 50px; }
+  .sidebar-brand h1, .sidebar-brand .subtitle, .nav-item span:not(.icon), .sidebar-footer { display: none; }
+  .sidebar-brand { padding: 16px 8px; }
+  .nav-item { padding: 10px 8px; justify-content: center; }
+  .nav-item .icon { font-size: 20px; }
+  .main { margin-left: 50px; padding: 16px 12px; max-width: calc(100vw - 50px); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .daily-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .form-row, .form-row-3 { grid-template-columns: 1fr; }
+  .page-header h2 { font-size: 20px; }
+  .stat-card { padding: 14px 16px; }
+  .stat-card .stat-value { font-size: 24px; }
+  .modal { width: 95%; max-width: 95vw; padding: 20px; }
+  .card-body { padding: 12px 16px; }
+  .card-header { padding: 12px 16px; }
+  .calendar-day { min-height: 60px; }
+  .calendar-day .day-num { font-size: 11px; }
+  .calendar-day .day-appt-item { font-size: 9px; }
+  .calendar-day .day-total { font-size: 9px; }
+  .calendar-nav .month-label { font-size: 15px; }
+  .btn { font-size: 12px; padding: 6px 12px; }
+  th, td { padding: 8px 10px; font-size: 11px; }
+  .conversion-display { flex-direction: column; text-align: center; }
+}
+
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .daily-stats-grid { grid-template-columns: 1fr; }
+  .calendar-grid { gap: 1px; }
+  .calendar-day { min-height: 50px; }
+  .calendar-day .day-appt-item { font-size: 8px; padding: 0 2px; }
+  .main { padding: 12px 8px; }
+  .modal { padding: 16px; }
+  .modal h3 { font-size: 17px; }
+  .btn { font-size: 11px; padding: 5px 10px; }
+  .btn-group { flex-wrap: wrap; }
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  background: var(--text);
+  color: white;
+  padding: 12px 24px;
+  border-radius: var(--radius-xs);
+  font-size: 14px;
+  z-index: 300;
+  animation: slideIn 0.3s ease;
+  box-shadow: var(--shadow-lg);
+}
+
+@keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+.toast.success { background: var(--primary); }
+.toast.error { background: #E74C3C; }
+
+/* Appt list item */
+.appt-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.appt-item:last-child { border-bottom: none; }
+
+.appt-info { flex: 1; }
+
+.appt-info .appt-name {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.appt-info .appt-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.appt-actions { display: flex; gap: 8px; }
+
+/* #region Action buttons in table */
+.action-link {
+  color: var(--primary);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  font-family: inherit;
+  padding: 2px 6px;
+}
+
+.action-link:hover { text-decoration: underline; }
+.action-link.danger { color: #E74C3C; }
+
+/* Vacation */
+.calendar-day.vacation {
+  background: #FFF3E0;
+  color: #E65100;
+  font-weight: 600;
+}
+.calendar-day.vacation::before {
+  content: '🏖️';
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 10px;
+}
+.calendar-day.vacation.has-appt::after {
+  bottom: 4px;
+}
+
+.vacation-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.vacation-list-item:last-child { border-bottom: none; }
+.vacation-list-item .vacation-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vacation-list-item .vacation-dates {
+  font-size: 14px;
+  font-weight: 500;
+}
+.vacation-list-item .vacation-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.vacation-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  background: #FFF3E0;
+  color: #E65100;
+}
+
+/* Daily summary stats */
+.daily-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.daily-stat-item {
+  padding: 14px 16px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+
+.daily-stat-item .ds-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.daily-stat-item .ds-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.daily-stat-item .ds-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.daily-stat-item.em { background: var(--primary-light); }
+.daily-stat-item.em .ds-value { color: var(--primary-dark); }
+
+/* Schedule view */
+.calendar-day .day-appt-item.consultation { background: #E8F0EB; color: var(--primary-dark); }
+.calendar-day .day-appt-item.appointment { background: #FDF0EB; color: var(--accent); }
+.calendar-day .day-appt-item.appointment-completed { background: #F0EDE8; color: var(--text-muted); }
+
+.schedule-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.schedule-detail-item:last-child { border-bottom: none; }
+.schedule-detail-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.schedule-detail-dot.consultation { background: var(--primary); }
+.schedule-detail-dot.appointment { background: var(--accent); }
+.schedule-detail-info { flex: 1; }
+.schedule-detail-info .sd-name { font-weight: 600; font-size: 14px; }
+.schedule-detail-info .sd-meta { font-size: 12px; color: var(--text-secondary); }
+.schedule-detail-badge {
+  font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500;
+}
+.schedule-detail-badge.consultation { background: var(--primary-light); color: var(--primary-dark); }
+.schedule-detail-badge.appointment { background: var(--accent-light); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <h1>心语咨询排课</h1>
+    <div class="subtitle">心理咨询 · 排课管理</div>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" data-page="dashboard">
+      <span class="icon">📊</span> <span>工作台</span>
+    </button>
+    <button class="nav-item" data-page="patients">
+      <span class="icon">👥</span> <span>患者管理</span>
+    </button>
+    <button class="nav-item" data-page="consultation">
+      <span class="icon">📝</span> <span>咨询记录</span>
+    </button>
+    <button class="nav-item" data-page="appointments">
+      <span class="icon">📅</span> <span>预约管理</span>
+    </button>
+    <div class="nav-divider"></div>
+    <button class="nav-item" data-page="schedule">
+      <span class="icon">🗓️</span> <span>排课视图</span>
+    </button>
+    <button class="nav-item" data-page="stats">
+      <span class="icon">📈</span> <span>统计分析</span>
+    </button>
+    <div class="nav-divider"></div>
+    <button class="nav-item" data-page="vacation">
+      <span class="icon">🏖️</span> <span>休假管理</span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">心语咨询排课 v1.0</div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- Dashboard -->
+  <section class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h2>工作台</h2>
+      <p>今日概览与快捷操作</p>
+    </div>
+    <div class="stats-grid" id="dashboard-stats"></div>
+    <div class="card">
+      <div class="card-header">
+        <h3>📋 今日预约</h3>
+        <button class="btn btn-primary btn-sm" onclick="switchPage('appointments');openApptModal();">+ 新增预约</button>
+      </div>
+      <div class="card-body" id="today-appointments"></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>📝 今日咨询情况</h3></div>
+      <div class="card-body" id="today-consultation-summary"></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>📊 今日统计</h3></div>
+      <div class="card-body" id="today-stats-detail"></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>⚡ 快捷操作</h3></div>
+      <div class="card-body">
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="switchPage('consultation');openConsultationModal();">+ 记录咨询</button>
+          <button class="btn btn-outline" onclick="switchPage('patients');openPatientModal();">+ 添加患者</button>
+          <button class="btn btn-outline" onclick="switchPage('appointments');openApptModal();">+ 新建预约</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Patients -->
+  <section class="page" id="page-patients">
+    <div class="page-header">
+      <h2>患者管理</h2>
+      <p>管理所有患者信息</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="openPatientModal()">+ 添加患者</button>
+        <button class="btn btn-outline btn-sm" onclick="exportData('patients')">📥 导出</button>
+        <button class="btn btn-outline btn-sm" onclick="importData('patients')">📤 导入</button>
+      </div>
+      <input type="text" class="form-input" placeholder="🔍 搜索患者姓名..." style="width:240px" oninput="renderPatients(this.value)">
+    </div>
+    <div class="card">
+      <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
+        <h3>患者列表</h3>
+        <span id="patients-count" style="font-size:13px;color:var(--text-secondary)"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrap" style="max-height:500px;overflow-y:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>姓名</th>
+                <th>类型</th>
+                <th>总次数</th>
+                <th>已完成</th>
+                <th>剩余</th>
+                <th>续单次数</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="patients-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Consultation -->
+  <section class="page" id="page-consultation">
+    <div class="page-header">
+      <h2>咨询记录</h2>
+      <p>记录每次咨询详情</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="openConsultationModal()">+ 记录咨询</button>
+        <button class="btn btn-outline btn-sm" onclick="exportData('consultations')">📥 导出</button>
+        <button class="btn btn-outline btn-sm" onclick="importData('consultations')">📤 导入</button>
+      </div>
+    </div>
+    <div class="stats-grid" id="consultation-stats" style="margin-bottom:16px"></div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>时间</th>
+              <th>患者</th>
+              <th>类型</th>
+              <th>总次数</th>
+              <th>已完成</th>
+              <th>剩余</th>
+              <th>进度</th>
+              <th>续单次数</th>
+              <th>备注</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="consultations-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>📋 初诊未转复诊/住院患者</h3></div>
+      <div class="card-body" id="consultation-initial-not-converted"></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>📋 复诊剩余次数为 0 的患者</h3></div>
+      <div class="card-body" id="consultation-followup-zero"></div>
+    </div>
+  </section>
+
+  <!-- Appointments -->
+  <section class="page" id="page-appointments">
+    <div class="page-header">
+      <h2>预约管理</h2>
+      <p>查看和管理咨询预约</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="openApptModal()">+ 新建预约</button>
+        <button class="btn btn-outline btn-sm" onclick="exportData('appointments')">📥 导出</button>
+        <button class="btn btn-outline btn-sm" onclick="importData('appointments')">📤 导入</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>📅 日历视图</h3></div>
+      <div class="card-body">
+        <div class="calendar-nav">
+          <button class="btn btn-outline btn-sm" onclick="changeMonth(-1)">◀ 上月</button>
+          <span class="month-label" id="cal-month-label"></span>
+          <button class="btn btn-outline btn-sm" onclick="changeMonth(1)">下月 ▶</button>
+        </div>
+        <div class="calendar-grid" id="calendar-days-header"></div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>📋 预约列表</h3></div>
+      <div class="card-body" id="appointments-list"></div>
+    </div>
+  </section>
+
+  <!-- Schedule View -->
+  <section class="page" id="page-schedule">
+    <div class="page-header">
+      <h2>排课视图</h2>
+      <p>咨询记录与预约的统一日历视图</p>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>🗓️ 排课日历</h3></div>
+      <div class="card-body">
+        <div class="calendar-nav">
+          <button class="btn btn-outline btn-sm" onclick="changeScheduleMonth(-1)">◀ 上月</button>
+          <span class="month-label" id="schedule-cal-month-label"></span>
+          <button class="btn btn-outline btn-sm" onclick="changeScheduleMonth(1)">下月 ▶</button>
+        </div>
+        <div class="calendar-grid" id="schedule-calendar-days-header"></div>
+        <div class="calendar-grid" id="schedule-calendar-grid"></div>
+        <div style="display:flex;gap:16px;margin-top:12px;font-size:12px;color:var(--text-secondary)">
+          <span>🟢 咨询记录</span>
+          <span>🟠 预约</span>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>📋 当日详情</h3></div>
+      <div class="card-body" id="schedule-day-detail"></div>
+    </div>
+  </section>
+  <!-- Statistics -->
+  <section class="page" id="page-stats">
+    <div class="page-header">
+      <h2>统计分析</h2>
+      <p>数据统计与复诊率分析</p>
+    </div>
+    <div class="tabs" id="stats-tabs">
+      <button class="tab active" data-period="day">今日</button>
+      <button class="tab" data-period="week">本周</button>
+      <button class="tab" data-period="month">本月</button>
+      <button class="tab" data-period="year">本年</button>
+      <button class="tab" data-period="custom">自定义</button>
+    </div>
+    <div id="stats-custom-range" style="display:none;margin-bottom:16px;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border-light)">
+      <span style="font-size:13px;color:var(--text-secondary);white-space:nowrap">📅 日期区间：</span>
+      <input type="date" class="form-input" id="stats-custom-start" style="width:160px">
+      <span style="color:var(--text-muted)">至</span>
+      <input type="date" class="form-input" id="stats-custom-end" style="width:160px">
+      <button class="btn btn-primary btn-sm" onclick="applyCustomRange()">查询</button>
+    </div>
+    <div class="daily-stats-grid" id="stats-daily-cards" style="margin-bottom:20px"></div>
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-header"><h3>📝 咨询情况</h3></div>
+      <div class="card-body" id="stats-consultation-table"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>📊 咨询类型分布</h3></div>
+      <div class="card-body" id="stats-distribution"></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>🔄 复诊转化率</h3></div>
+      <div class="card-body" id="stats-conversion"></div>
+    </div>
+  </section>
+  <!-- Vacation -->
+  <section class="page" id="page-vacation">
+    <div class="page-header">
+      <h2>休假管理</h2>
+      <p>设置休假日期，预约将自动避开</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <button class="btn btn-primary" onclick="openVacationModal()">+ 添加休假</button>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>📅 休假日历</h3></div>
+      <div class="card-body">
+        <div class="calendar-nav">
+          <button class="btn btn-outline btn-sm" onclick="changeVacationMonth(-1)">◀ 上月</button>
+          <span class="month-label" id="vacation-cal-month-label"></span>
+          <button class="btn btn-outline btn-sm" onclick="changeVacationMonth(1)">下月 ▶</button>
+        </div>
+        <div class="calendar-grid" id="vacation-calendar-days-header"></div>
+        <div class="calendar-grid" id="vacation-calendar-grid"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><h3>🏖️ 休假列表</h3></div>
+      <div class="card-body" id="vacation-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Modals -->
+<div id="modal-container"></div>
+
+<script async onload="initSupabase()" onerror="initSupabase()" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+// ============================================================
+// DATA LAYER (Supabase + localStorage)
+// ============================================================
+const STORAGE_KEY = 'xinyu_data';
+
+const SUPABASE_URL = 'https://wnsenukwjvrsosqedtqf.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_YgjW-z00uCKx-yeu6AyN5w_8A-W7IgJ';
+let supabase = null;
+let supabaseConnected = false;
+
+function initSupabase() {
+  try {
+    if (window.supabase) {
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      pullFromSupabase().then(() => subscribeToSupabase());
+    }
+  } catch (e) { console.warn('Supabase init failed:', e); }
+}
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) return JSON.parse(raw);
+  return { patients: [], consultations: [], appointments: [], vacations: [] };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let DATA = loadData();
+
+function persist() {
+  saveData(DATA);
+  pushToSupabase();
+}
+
+let syncTimer = null;
+function pushToSupabase() {
+  if (!supabase) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const { error } = await supabase
+        .from('sync_data')
+        .upsert({ id: 'main', data: DATA }, { onConflict: 'id' });
+      if (!error) supabaseConnected = true;
+    } catch (e) { console.warn('Sync push failed:', e); }
+  }, 500);
+}
+
+async function pullFromSupabase() {
+  if (!supabase) return;
+  try {
+    const { data, error } = await supabase
+      .from('sync_data')
+      .select('data')
+      .eq('id', 'main')
+      .single();
+    if (error || !data) return;
+    const remote = data.data;
+    if (!remote || !remote.patients) return;
+    const localCount = DATA.patients.length + DATA.consultations.length + DATA.appointments.length + DATA.vacations.length;
+    const remoteCount = (remote.patients?.length || 0) + (remote.consultations?.length || 0) + (remote.appointments?.length || 0) + (remote.vacations?.length || 0);
+    if (remoteCount >= localCount) {
+      DATA = remote;
+      saveData(DATA);
+      supabaseConnected = true;
+    } else {
+      pushToSupabase();
+      supabaseConnected = true;
+    }
+  } catch (e) { console.warn('Sync pull failed:', e); }
+}
+
+function subscribeToSupabase() {
+  if (!supabase) return;
+  try {
+    supabase
+      .channel('sync_data_changes')
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'sync_data', filter: 'id=eq.main' },
+        (payload) => {
+          const remote = payload.new.data;
+          if (remote && remote.patients) {
+            DATA = remote;
+            saveData(DATA);
+            const activePage = document.querySelector('.page.active');
+            if (activePage) {
+              const pageName = activePage.id.replace('page-', '');
+              renderPage(pageName === 'consultation' ? 'consultation' : pageName);
+            }
+            showToast('📡 数据已从云端同步');
+          }
+        }
+      )
+      .subscribe();
+  } catch (e) { console.warn('Realtime subscribe failed:', e); }
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+// ============================================================
+// HELPERS
+// ============================================================
+function getToday() { return new Date().toISOString().slice(0, 10); }
+function getWeekStart() {
+  const d = new Date();
+  const day = d.getDay() || 7;
+  d.setDate(d.getDate() - day + 1);
+  return d.toISOString().slice(0, 10);
+}
+function getMonthStart() { return new Date().toISOString().slice(0, 7) + '-01'; }
+function getYearStart() { return new Date().getFullYear() + '-01-01'; }
+
+function getPeriodRange(period) {
+  switch (period) {
+    case 'day': return { start: getToday(), end: getToday() };
+    case 'week': return { start: getWeekStart(), end: getToday() };
+    case 'month': return { start: getMonthStart(), end: getToday() };
+    case 'year': return { start: getYearStart(), end: getToday() };
+    case 'custom': return { start: customRange.start, end: customRange.end };
+    default: return { start: '', end: '' };
+  }
+}
+
+function countInRange(items, dateField, start, end) {
+  return items.filter(i => {
+    const d = (i[dateField] || '').slice(0, 10);
+    return d >= start && d <= end;
+  }).length;
+}
+
+function tagHTML(type) {
+  const labels = { initial: '初诊', followup: '复诊', inpatient: '住院咨询' };
+  const cls = { initial: 'tag-initial', followup: 'tag-followup', inpatient: 'tag-inpatient' };
+  return `<span class="tag ${cls[type] || 'tag-initial'}">${labels[type] || type}</span>`;
+}
+
+function progressHTML(completed, total) {
+  if (!total) return '<span style="color:var(--text-muted);font-size:12px">-</span>';
+  const pct = Math.round((completed / total) * 100);
+  const color = pct >= 100 ? 'green' : pct >= 50 ? 'orange' : 'blue';
+  return `<div class="progress-wrap"><div class="progress-bar"><div class="progress-fill ${color}" style="width:${pct}%"></div></div><span class="progress-text">${completed}/${total}</span></div>`;
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  const nav = document.querySelector(`[data-page="${name}"]`);
+  if (nav) nav.classList.add('active');
+  renderPage(name);
+}
+
+function renderPage(name) {
+  switch (name) {
+    case 'dashboard': renderDashboard(); break;
+    case 'patients': renderPatients(); break;
+    case 'consultation': renderConsultations(); break;
+    case 'appointments': renderAppointments(); break;
+    case 'stats': renderStats(); break;
+    case 'vacation': renderVacation(); break;
+    case 'schedule': renderSchedule(); break;
+  }
+}
+
+// Nav click handlers
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => switchPage(btn.dataset.page));
+});
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const today = getToday();
+  const todayCons = DATA.consultations.filter(c => c.date.slice(0, 10) === today);
+  const todayAppts = DATA.appointments.filter(a => a.date.slice(0, 10) === today && a.status !== 'cancelled' && a.status !== 'deleted');
+
+  const totalInitial = DATA.patients.filter(p => p.type !== 'inpatient').length;
+  const totalFollowup = DATA.patients.filter(p => p.type === 'followup').length;
+  const totalInpatient = DATA.patients.filter(p => p.type === 'inpatient').length;
+
+  const converted = DATA.patients.filter(p => p.convertedFromInitial).length;
+  const conversionRate = totalInitial > 0 ? Math.round((converted / totalInitial) * 100) : 0;
+
+  document.getElementById('dashboard-stats').innerHTML = `
+    <div class="stat-card primary">
+      <div class="stat-label">今日咨询</div>
+      <div class="stat-value">${todayCons.length}</div>
+      <div class="stat-sub">今日预约 ${todayAppts.length} 个</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="stat-label">患者总数</div>
+      <div class="stat-value">${DATA.patients.length}</div>
+      <div class="stat-sub">初诊${totalInitial} · 复诊${totalFollowup} · 住院${totalInpatient}</div>
+    </div>
+    <div class="stat-card info">
+      <div class="stat-label">复诊转化率</div>
+      <div class="stat-value">${conversionRate}%</div>
+      <div class="stat-sub">${converted}/${totalInitial} 初诊转复诊</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">总咨询次数</div>
+      <div class="stat-value">${DATA.consultations.length}</div>
+      <div class="stat-sub">累计咨询记录</div>
+    </div>
+  `;
+
+  const apptList = document.getElementById('today-appointments');
+  if (todayAppts.length === 0) {
+    apptList.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>今日暂无预约</p></div>';
+  } else {
+    apptList.innerHTML = todayAppts.map(a => {
+      const p = DATA.patients.find(p => p.id === a.patientId);
+      const statusLabels = { scheduled: '待咨询', completed: '已完成', cancelled: '已取消' };
+      return `<div class="appt-item">
+        <div class="appt-info">
+          <div class="appt-name">${esc(a.patientName)} ${tagHTML(a.type)}</div>
+          <div class="appt-meta">${a.time} · ${statusLabels[a.status] || a.status}${a.notes ? ' · ' + esc(a.notes) : ''}</div>
+        </div>
+        <div class="appt-actions">
+          ${a.status === 'scheduled' ? `<button class="btn btn-outline btn-sm" onclick="completeAppt('${a.id}')">完成</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ========== 今日咨询情况 ==========
+  const todayConsSorted = [...todayCons].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const consSummary = document.getElementById('today-consultation-summary');
+  if (todayConsSorted.length === 0) {
+    consSummary.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><p>今日暂无咨询记录</p></div>';
+  } else {
+    consSummary.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>姓名</th>
+              <th>咨询时间</th>
+              <th>类型</th>
+              <th>剩余次数</th>
+              <th>续单次数</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${todayConsSorted.map(c => {
+              let remaining = '0';
+              let renewalStr = '-';
+              if (c.type === 'followup') {
+                remaining = c.remainingAtTime != null ? String(c.remainingAtTime) : '-';
+                renewalStr = String(c.renewalAtTime != null ? c.renewalAtTime : 0);
+              } else if (c.type === 'inpatient') {
+                remaining = '住';
+              }
+              return `<tr>
+                <td><strong>${esc(c.patientName)}</strong></td>
+                <td>${c.time || '-'}</td>
+                <td>${tagHTML(c.type)}</td>
+                <td>${remaining}</td>
+                <td>${renewalStr}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  // ========== 今日统计 ==========
+  const todayInitial = todayCons.filter(c => c.type === 'initial');
+  const todayFollowup = todayCons.filter(c => c.type === 'followup');
+  const todayInpatient = todayCons.filter(c => c.type === 'inpatient');
+
+  // 累计数
+  const cumInitial = DATA.patients.filter(p => p.type === 'initial' || p.type === 'followup' || p.type === 'inpatient').length;
+  const cumFollowup = DATA.patients.filter(p => p.type === 'followup').length;
+  const cumInpatient = DATA.patients.filter(p => p.type === 'inpatient').length;
+
+  // 当日总续单数 = 复诊+住院咨询
+  const todayRenewal = todayFollowup.length + todayInpatient.length;
+
+  // 当日初诊转复诊数量：今天做复诊且之前类型为initial的患者
+  const todayConverted = todayFollowup.filter(c => {
+    const p = DATA.patients.find(p => p.id === c.patientId);
+    return p && p.convertedFromInitial;
+  }).length;
+
+  // 复诊续单数：今日复诊中，患者在此日期之前已有复诊记录（即老复诊继续来）
+  const todayFollowupContinue = todayFollowup.filter(c => {
+    const priorFollowups = DATA.consultations.filter(
+      pc => pc.patientId === c.patientId && pc.type === 'followup' && pc.id !== c.id && pc.date.slice(0, 10) < today
+    );
+    return priorFollowups.length > 0;
+  }).length;
+
+  document.getElementById('today-stats-detail').innerHTML = `
+    <div class="daily-stats-grid">
+      <div class="daily-stat-item em">
+        <div class="ds-label">初诊数（人）</div>
+        <div class="ds-value">${todayInitial.length}</div>
+        <div class="ds-sub">累计 ${cumInitial} 人</div>
+      </div>
+      <div class="daily-stat-item">
+        <div class="ds-label">复诊数（人）</div>
+        <div class="ds-value">${todayFollowup.length}</div>
+        <div class="ds-sub">累计 ${cumFollowup} 人</div>
+      </div>
+      <div class="daily-stat-item">
+        <div class="ds-label">住院数（人）</div>
+        <div class="ds-value">${todayInpatient.length}</div>
+        <div class="ds-sub">累计 ${cumInpatient} 人</div>
+      </div>
+      <div class="daily-stat-item">
+        <div class="ds-label">当日总续单数（次）</div>
+        <div class="ds-value">${todayRenewal}</div>
+        <div class="ds-sub">复诊 + 住院</div>
+      </div>
+      <div class="daily-stat-item">
+        <div class="ds-label">初诊转复诊（人）</div>
+        <div class="ds-value">${todayConverted}</div>
+        <div class="ds-sub">初诊→复诊转化</div>
+      </div>
+      <div class="daily-stat-item">
+        <div class="ds-label">复诊续单数（次）</div>
+        <div class="ds-value">${todayFollowupContinue}</div>
+        <div class="ds-sub">非首次复诊</div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// PATIENTS
+// ============================================================
+function renderPatients(search = '') {
+  let list = DATA.patients;
+  if (search) list = list.filter(p => p.name.includes(search));
+
+  const tbody = document.getElementById('patients-table');
+  document.getElementById('patients-count').textContent = `共 ${list.length} 人`;
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><p>暂无患者数据</p></div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(p => {
+    const rem = p.totalSessions > 0 ? (p.totalSessions - (p.completedSessions || 0)) : null;
+    return `
+    <tr>
+      <td><strong>${esc(p.name)}</strong></td>
+      <td>${p.type ? tagHTML(p.type) : '<span style="color:var(--text-muted);font-size:12px">未设置</span>'}</td>
+      <td>${p.totalSessions || '-'}</td>
+      <td>${p.completedSessions || 0}</td>
+      <td>${rem != null ? rem : '-'}</td>
+      <td>${p.type === 'followup' ? (p.renewalCount || 0) : '-'}</td>
+      <td>${p.createdAt?.slice(0, 10) || '-'}</td>
+      <td>
+        <button class="action-link" onclick="editPatient('${p.id}')">编辑</button>
+        <button class="action-link danger" onclick="deletePatient('${p.id}')">删除</button>
+      </td>
+    </tr>
+  `;
+  }).join('');
+}
+
+function openPatientModal(editId = null) {
+  const patient = editId ? DATA.patients.find(p => p.id === editId) : null;
+  const isEdit = !!patient;
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <h3>${isEdit ? '编辑患者' : '添加患者'}</h3>
+      <div class="form-group">
+        <label>患者姓名 *</label>
+        <input type="text" class="form-input" id="pt-name" value="${esc(patient?.name || '')}" placeholder="请输入患者姓名">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" id="pt-save-btn">${isEdit ? '保存' : '添加'}</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-container').appendChild(modal);
+
+  modal.querySelector('#pt-save-btn').addEventListener('click', () => {
+    const name = modal.querySelector('#pt-name').value.trim();
+    if (!name) { showToast('请输入患者姓名', 'error'); return; }
+
+    if (isEdit) {
+      patient.name = name;
+      persist();
+      closeModal();
+      renderPatients();
+      showToast('患者信息已更新');
+      return;
+    }
+
+    // 新增时检查同名
+    const existing = DATA.patients.find(p => p.name === name);
+    if (existing) {
+      // 计算下一个可用编号
+      const sameNames = DATA.patients.filter(p => p.name === name || p.name.startsWith(name + '('));
+      let nextNum = 1;
+      const usedNums = new Set();
+      sameNames.forEach(p => {
+        const m = p.name.match(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\((\\d+)\\)$`));
+        if (m) usedNums.add(parseInt(m[1]));
+      });
+      if (sameNames.some(p => p.name === name)) usedNums.add(1); // 第一个同名占了基础名
+      while (usedNums.has(nextNum)) nextNum++;
+      const suggestedName = nextNum === 1 ? name + '(2)' : name + '(' + nextNum + ')';
+
+      // 弹出确认框
+      if (!confirm(`检测到已有同名患者「${name}」。\n\n如果是同名不同人，将自动命名为「${suggestedName}」以区分。\n\n点击"确定"继续添加，点击"取消"返回修改。`)) {
+        return;
+      }
+      // 用户确认：使用建议名称
+      const finalName = suggestedName;
+      DATA.patients.push({
+        id: uid(),
+        name: finalName,
+        type: '',
+        totalSessions: 0,
+        completedSessions: 0,
+        remainingSessions: null,
+        renewalCount: 0,
+        renewalCompletedSessions: 0,
+        convertedFromInitial: false,
+        createdAt: new Date().toISOString()
+      });
+      persist();
+      closeModal();
+      renderPatients();
+      showToast(`患者「${finalName}」已添加`);
+      return;
+    }
+
+    DATA.patients.push({
+      id: uid(),
+      name,
+      type: '',
+      totalSessions: 0,
+      completedSessions: 0,
+      remainingSessions: null,
+      renewalCount: 0,
+      renewalCompletedSessions: 0,
+      convertedFromInitial: false,
+      createdAt: new Date().toISOString()
+    });
+    persist();
+    closeModal();
+    renderPatients();
+    showToast('患者已添加');
+  });
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+}
+
+function editPatient(id) { openPatientModal(id); }
+
+function deletePatient(id) {
+  if (!confirm('确定删除该患者及其相关记录？')) return;
+  const p = DATA.patients.find(p => p.id === id);
+  if (!p) return;
+  DATA.consultations = DATA.consultations.filter(c => c.patientId !== id);
+  DATA.appointments = DATA.appointments.filter(a => a.patientId !== id);
+  DATA.patients = DATA.patients.filter(p => p.id !== id);
+  persist();
+  renderPatients();
+  renderDashboard();
+  showToast('患者已删除');
+}
+
+// ============================================================
+// CONSULTATIONS
+// ============================================================
+function renderConsultations() {
+  const list = [...DATA.consultations].sort((a, b) => b.date.localeCompare(a.date));
+  const tbody = document.getElementById('consultations-table');
+
+  // ========== 统计卡片 ==========
+  const totalCount = list.length;
+  const initialCount = list.filter(c => c.type === 'initial').length;
+  const followupCount = list.filter(c => c.type === 'followup').length;
+  const inpatientCount = list.filter(c => c.type === 'inpatient').length;
+  document.getElementById('consultation-stats').innerHTML = `
+    <div class="stat-card primary">
+      <div class="stat-label">咨询记录总数</div>
+      <div class="stat-value">${totalCount}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">初诊量</div>
+      <div class="stat-value">${initialCount}</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="stat-label">复诊量</div>
+      <div class="stat-value">${followupCount}</div>
+    </div>
+    <div class="stat-card info">
+      <div class="stat-label">住院咨询量</div>
+      <div class="stat-value">${inpatientCount}</div>
+    </div>
+  `;
+
+  // ========== 咨询记录表格 ==========
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11"><div class="empty-state"><p>暂无咨询记录</p></div></td></tr>';
+  } else {
+    tbody.innerHTML = list.map(c => {
+      const isFollowup = c.type === 'followup';
+      const patient = DATA.patients.find(p => p.id === c.patientId);
+      const total = isFollowup ? (c.totalAtTime != null ? c.totalAtTime : (patient?.totalSessions || '-')) : '-';
+      const completed = isFollowup ? (c.completedAtTime != null ? c.completedAtTime : (patient?.completedSessions || 0)) : '-';
+      const remaining = isFollowup ? (c.remainingAtTime != null ? c.remainingAtTime : (patient?.remainingSessions != null ? patient.remainingSessions : '-')) : '-';
+      const progress = isFollowup && total > 0 ? progressHTML(completed, total) : '-';
+      const renewalCount = isFollowup ? (c.renewalAtTime != null ? c.renewalAtTime : (patient?.renewalCount || 0)) : '-';
+      return `
+    <tr>
+      <td>${c.date.slice(0, 10)}</td>
+      <td>${c.time || '-'}</td>
+      <td><strong>${esc(c.patientName)}</strong></td>
+      <td>${tagHTML(c.type)}</td>
+      <td>${total}</td>
+      <td>${completed}</td>
+      <td>${remaining}</td>
+      <td>${typeof progress === 'string' ? progress : progressHTML(0, 0)}</td>
+      <td>${renewalCount}</td>
+      <td>${esc(c.notes || '-')}</td>
+      <td>
+        <button class="action-link" onclick="editConsultation('${c.id}')">编辑</button>
+        <button class="action-link danger" onclick="deleteConsultation('${c.id}')">删除</button>
+      </td>
+    </tr>
+  `;
+    }).join('');
+  }
+
+  // ========== 初诊未转复诊患者 ==========
+  // 有初诊记录但没有任何复诊或住院记录的患者
+  const initialPatientIds = new Set(DATA.consultations.filter(c => c.type === 'initial').map(c => c.patientId));
+  const followupPatientIds = new Set(DATA.consultations.filter(c => c.type === 'followup').map(c => c.patientId));
+  const inpatientPatientIds = new Set(DATA.consultations.filter(c => c.type === 'inpatient').map(c => c.patientId));
+  // 按 patientId 排除
+  let initialNotConvertedIds = [...initialPatientIds].filter(id => !followupPatientIds.has(id) && !inpatientPatientIds.has(id));
+  // 按姓名排除同名患者（如姚世荣初诊和复诊用了不同 patientId）
+  const followupNames = new Set([...followupPatientIds].map(id => DATA.patients.find(p => p.id === id)?.name).filter(Boolean));
+  const inpatientNames = new Set([...inpatientPatientIds].map(id => DATA.patients.find(p => p.id === id)?.name).filter(Boolean));
+  initialNotConvertedIds = initialNotConvertedIds.filter(id => {
+    const name = DATA.patients.find(p => p.id === id)?.name;
+    return !followupNames.has(name) && !inpatientNames.has(name);
+  });
+  const initialNotConverted = initialNotConvertedIds.map(id => {
+    const p = DATA.patients.find(p => p.id === id);
+    const latestInitial = DATA.consultations.filter(c => c.patientId === id && c.type === 'initial').sort((a, b) => b.date.localeCompare(a.date))[0];
+    return { name: p?.name || '未知', date: latestInitial?.date.slice(0, 10) || '-' };
+  });
+
+  const incContainer = document.getElementById('consultation-initial-not-converted');
+  if (initialNotConverted.length === 0) {
+    incContainer.innerHTML = '<div class="empty-state"><p>无初诊未转复诊患者</p></div>';
+  } else {
+    incContainer.innerHTML = `
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">共 ${initialNotConverted.length} 人</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>姓名</th><th>类型</th><th>咨询日期</th></tr></thead>
+          <tbody>${initialNotConverted.map(p => `
+            <tr>
+              <td><strong>${esc(p.name)}</strong></td>
+              <td>${tagHTML('initial')}</td>
+              <td>${p.date}</td>
+            </tr>
+          `).join('')}</tbody>
+        </table>
+      </div>`;
+  }
+
+  // ========== 复诊次数为 0 的患者（剩余次数 = 0） ==========
+  const followupZero = DATA.patients.filter(p => 
+    p.type === 'followup' && p.totalSessions > 0 && p.remainingSessions === 0
+  );
+  const fzContainer = document.getElementById('consultation-followup-zero');
+  if (followupZero.length === 0) {
+    fzContainer.innerHTML = '<div class="empty-state"><p>无复诊剩余次数为 0 的患者</p></div>';
+  } else {
+    fzContainer.innerHTML = `
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">共 ${followupZero.length} 人</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>姓名</th><th>类型</th><th>咨询日期</th></tr></thead>
+          <tbody>${followupZero.map(p => {
+            const latestCons = DATA.consultations.filter(c => c.patientId === p.id).sort((a, b) => b.date.localeCompare(a.date))[0];
+            return `
+            <tr>
+              <td><strong>${esc(p.name)}</strong></td>
+              <td>${tagHTML('followup')}</td>
+              <td>${latestCons?.date.slice(0, 10) || '-'}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>`;
+  }
+}
+
+function openConsultationModal() {
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <h3>记录咨询</h3>
+      <div class="form-group">
+        <label>选择患者 *</label>
+        <input type="text" class="form-input" id="con-patient-search" placeholder="🔍 输入姓名搜索患者..." style="margin-bottom:8px" autocomplete="off">
+        <select class="form-select" id="con-patient" size="6" style="max-height:180px;overflow-y:auto">
+          <option value="">-- 请选择患者 --</option>
+          ${DATA.patients.map(p => `<option value="${p.id}" data-name="${esc(p.name)}">${esc(p.name)}${p.type ? ' (' + (p.type === 'initial' ? '初诊' : p.type === 'followup' ? '复诊' : '住院') + ')' : ''}</option>`).join('')}
+        </select>
+        <div style="margin-top:8px"><button class="btn btn-outline btn-sm" onclick="closeModal();switchPage('patients');openPatientModal();">+ 新建患者</button></div>
+      </div>
+      <div class="form-group">
+        <label>咨询类型</label>
+        <select class="form-select" id="con-type">
+          <option value="initial">初诊</option>
+          <option value="followup">复诊</option>
+          <option value="inpatient">住院咨询</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>咨询日期 *</label>
+          <input type="date" class="form-input" id="con-date" value="${getToday()}">
+        </div>
+        <div class="form-group">
+          <label>咨询时间</label>
+          <select class="form-select" id="con-time">
+            ${Array.from({length: 24}, (_, i) => `<option value="${i}:00" ${i === new Date().getHours() ? 'selected' : ''}>${i}:00</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div id="con-sessions-group" style="display:none">
+        <div class="form-group">
+          <label>总次数</label>
+          <input type="number" class="form-input" id="con-total" min="1" placeholder="请输入总次数">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>已完成次数</label>
+            <input type="text" class="form-input" id="con-completed-display" readonly style="background:#f5f5f5;color:var(--text-muted)">
+          </div>
+          <div class="form-group">
+            <label>剩余次数</label>
+            <input type="text" class="form-input" id="con-remaining-display" readonly style="background:#f5f5f5;color:var(--text-muted)">
+          </div>
+        </div>
+        <div id="con-renewal-group" style="display:none">
+          <div class="form-row">
+            <div class="form-group">
+              <label>续单次数</label>
+              <input type="text" class="form-input" id="con-renewal-count" readonly style="background:#f5f5f5;color:var(--text-muted)">
+            </div>
+            <div class="form-group">
+              <label>续单咨询次数</label>
+              <input type="text" class="form-input" id="con-renewal-completed" readonly style="background:#f5f5f5;color:var(--text-muted)">
+            </div>
+          </div>
+        </div>
+        <div id="con-renewal-warn" style="display:none;margin-top:8px;padding:10px 14px;background:#FFF3E0;color:#E65100;border-radius:8px;font-size:13px;display:flex;align-items:center;justify-content:space-between">
+          <span>⚠️ 剩余次数不足，建议续单</span>
+          <button class="btn btn-sm" style="background:#E65100;color:white;" onclick="openRenewalModal()">续单</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <textarea class="form-textarea" id="con-notes" placeholder="咨询备注（可选）"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" id="con-save-btn">保存记录</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-container').appendChild(modal);
+
+  const typeSelect = modal.querySelector('#con-type');
+  const sessionsGroup = modal.querySelector('#con-sessions-group');
+  const totalInput = modal.querySelector('#con-total');
+  const completedDisplay = modal.querySelector('#con-completed-display');
+  const remainingDisplay = modal.querySelector('#con-remaining-display');
+  const renewalWarn = modal.querySelector('#con-renewal-warn');
+  const renewalGroup = modal.querySelector('#con-renewal-group');
+  const renewalCountDisplay = modal.querySelector('#con-renewal-count');
+  const renewalCompletedDisplay = modal.querySelector('#con-renewal-completed');
+
+  window._currentConsultationPatientId = null;
+
+  function updateSessionsUI() {
+    const type = typeSelect.value;
+    const patientId = modal.querySelector('#con-patient').value;
+    const patient = DATA.patients.find(p => p.id === patientId);
+    window._currentConsultationPatientId = patientId;
+
+    if (type === 'followup' || type === 'inpatient') {
+      sessionsGroup.style.display = 'block';
+      if (patient && patient.totalSessions > 0) {
+        totalInput.value = patient.totalSessions;
+      }
+      // Show renewal group only for followup
+      if (type === 'followup') {
+        renewalGroup.style.display = 'block';
+        if (patient) {
+          renewalCountDisplay.value = patient.renewalCount || 0;
+          renewalCompletedDisplay.value = patient.renewalCompletedSessions || 0;
+        }
+      } else {
+        renewalGroup.style.display = 'none';
+      }
+      updateCalcDisplay();
+    } else {
+      sessionsGroup.style.display = 'none';
+    }
+  }
+
+  function updateCalcDisplay() {
+    const patientId = modal.querySelector('#con-patient').value;
+    const patient = DATA.patients.find(p => p.id === patientId);
+    const total = parseInt(totalInput.value) || 0;
+    // 从实际记录统计已完成次数，不依赖 patient.completedSessions（可能因删除记录而陈旧）
+    const actualCompleted = DATA.consultations.filter(
+      c => c.patientId === patientId && (c.type === 'followup' || c.type === 'inpatient')
+    ).length;
+    const newCompleted = total > 0 ? Math.min(actualCompleted + 1, total) : actualCompleted + 1;
+    const remaining = total > 0 ? total - newCompleted : '-';
+    completedDisplay.value = newCompleted;
+    remainingDisplay.value = remaining;
+
+    // Show renewal warning for followup when remaining <= 1
+    const type = typeSelect.value;
+    if (type === 'followup' && total > 0 && (total - actualCompleted) <= 1) {
+      renewalWarn.style.display = 'flex';
+    } else {
+      renewalWarn.style.display = 'none';
+    }
+  }
+
+  // Auto-fill type when patient selected
+  modal.querySelector('#con-patient').addEventListener('change', function() {
+    const p = DATA.patients.find(p => p.id === this.value);
+    if (p && p.type) {
+      typeSelect.value = p.type;
+    } else {
+      typeSelect.value = 'initial';
+    }
+    updateSessionsUI();
+  });
+
+  // Patient search filter
+  modal.querySelector('#con-patient-search').addEventListener('input', function() {
+    const query = this.value.toLowerCase().trim();
+    const select = modal.querySelector('#con-patient');
+    const options = select.querySelectorAll('option');
+    let visibleCount = 0;
+    options.forEach(opt => {
+      if (!opt.value) { opt.style.display = ''; return; } // keep placeholder
+      const name = (opt.getAttribute('data-name') || '').toLowerCase();
+      if (!query || name.includes(query)) {
+        opt.style.display = '';
+        visibleCount++;
+      } else {
+        opt.style.display = 'none';
+      }
+    });
+    select.size = Math.max(2, Math.min(visibleCount + 1, 10));
+  });
+
+  typeSelect.addEventListener('change', updateSessionsUI);
+  totalInput.addEventListener('input', updateCalcDisplay);
+
+  modal.querySelector('#con-save-btn').addEventListener('click', () => {
+    const patientId = modal.querySelector('#con-patient').value;
+    const type = modal.querySelector('#con-type').value;
+    const date = modal.querySelector('#con-date').value;
+    const time = modal.querySelector('#con-time').value;
+    const notes = modal.querySelector('#con-notes').value.trim();
+    const totalSessions = parseInt(totalInput.value) || 0;
+
+    if (!patientId) { showToast('请选择患者', 'error'); return; }
+
+    const patient = DATA.patients.find(p => p.id === patientId);
+    if (!patient) { showToast('患者不存在', 'error'); return; }
+
+    // Set patient type if not set yet
+    if (!patient.type) {
+      patient.type = type;
+    }
+
+    // Update session counts for followup/inpatient
+    if (type === 'followup' || type === 'inpatient') {
+      if (totalSessions > 0) {
+        patient.totalSessions = totalSessions;
+      }
+      // 从实际记录重新计算已完成次数，避免累计错误
+      patient.completedSessions = DATA.consultations.filter(
+        c => c.patientId === patientId && (c.type === 'followup' || c.type === 'inpatient')
+      ).length + 1; // +1 因为当前记录还未入库
+      if (patient.totalSessions > 0) {
+        patient.completedSessions = Math.min(patient.completedSessions, patient.totalSessions);
+        patient.remainingSessions = patient.totalSessions - patient.completedSessions;
+      }
+
+      // Track renewal completed sessions for followup (手动填写，不再自动+1)
+      // if (type === 'followup' && patient.renewalCount > 0) {
+      //   patient.renewalCompletedSessions = (patient.renewalCompletedSessions || 0) + 1;
+      // }
+
+      // If this is a followup and patient was initial, mark conversion
+      if (type === 'followup' && patient.type === 'initial') {
+        patient.type = 'followup';
+        patient.convertedFromInitial = true;
+      }
+      // 住院咨询：更新患者类型
+      if (type === 'inpatient') {
+        patient.type = 'inpatient';
+      }
+    }
+
+    // Snapshot: record patient state AT THIS MOMENT so past records don't change
+    const snapshot = {
+      totalAtTime: (type === 'followup' || type === 'inpatient') ? patient.totalSessions || 0 : null,
+      completedAtTime: (type === 'followup' || type === 'inpatient') ? patient.completedSessions || 0 : null,
+      remainingAtTime: (type === 'followup' || type === 'inpatient') ? patient.remainingSessions : null,
+      renewalAtTime: (type === 'followup') ? patient.renewalCount || 0 : null,
+    };
+
+    // Record consultation
+    DATA.consultations.push({
+      id: uid(),
+      patientId,
+      patientName: patient.name,
+      type,
+      date: date + 'T00:00:00.000Z',
+      time,
+      notes,
+      ...snapshot,
+    });
+
+    // Check if there's a matching appointment to complete
+    const appt = DATA.appointments.find(a =>
+      a.patientId === patientId && a.date.slice(0, 10) === date && a.status === 'scheduled'
+    );
+    if (appt) appt.status = 'completed';
+
+    persist();
+    closeModal();
+    renderConsultations();
+    renderDashboard();
+    showToast('咨询记录已保存');
+  });
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+}
+
+function deleteConsultation(id) {
+  if (!confirm('确定删除该咨询记录？')) return;
+  const record = DATA.consultations.find(c => c.id === id);
+  if (!record) return;
+
+  const patient = DATA.patients.find(p => p.id === record.patientId);
+
+  DATA.consultations = DATA.consultations.filter(c => c.id !== id);
+
+  // 重新计算患者完成次数
+  if (patient && (record.type === 'followup' || record.type === 'inpatient')) {
+    const remainingRecords = DATA.consultations.filter(
+      c => c.patientId === record.patientId && (c.type === 'followup' || c.type === 'inpatient')
+    );
+    patient.completedSessions = remainingRecords.length;
+    if (patient.totalSessions > 0) {
+      patient.completedSessions = Math.min(patient.completedSessions, patient.totalSessions);
+      patient.remainingSessions = patient.totalSessions - patient.completedSessions;
+    }
+    // 续单完成次数改为手动填写，删除时不再自动调整
+    // if (record.type === 'followup') {
+    //   patient.renewalCompletedSessions = Math.min(patient.renewalCompletedSessions || 0, remainingRecords.length);
+    // }
+  }
+
+  persist();
+  renderConsultations();
+  renderDashboard();
+  showToast('记录已删除');
+}
+
+function editConsultation(id) {
+  const record = DATA.consultations.find(c => c.id === id);
+  if (!record) return;
+  const patient = DATA.patients.find(p => p.id === record.patientId);
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <h3>编辑咨询记录</h3>
+      <div class="form-group">
+        <label>患者</label>
+        <input type="text" class="form-input" value="${esc(record.patientName)}" readonly style="background:#f5f5f5">
+      </div>
+      <div class="form-group">
+        <label>咨询类型</label>
+        <select class="form-select" id="edit-con-type">
+          <option value="initial" ${record.type === 'initial' ? 'selected' : ''}>初诊</option>
+          <option value="followup" ${record.type === 'followup' ? 'selected' : ''}>复诊</option>
+          <option value="inpatient" ${record.type === 'inpatient' ? 'selected' : ''}>住院咨询</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>咨询日期</label>
+          <input type="date" class="form-input" id="edit-con-date" value="${record.date.slice(0, 10)}">
+        </div>
+        <div class="form-group">
+          <label>咨询时间</label>
+          <select class="form-select" id="edit-con-time">
+            ${Array.from({length: 24}, (_, i) => `<option value="${i}:00" ${record.time === i + ':00' ? 'selected' : ''}>${i}:00</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div id="edit-con-sessions-group" style="display:${record.type === 'followup' || record.type === 'inpatient' ? 'block' : 'none'}">
+        <div class="form-group">
+          <label>总次数</label>
+          <input type="number" class="form-input" id="edit-con-total" min="1" value="${record.totalAtTime || patient?.totalSessions || ''}" placeholder="请输入总次数">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <textarea class="form-textarea" id="edit-con-notes" placeholder="咨询备注（可选）">${esc(record.notes || '')}</textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" id="edit-con-save-btn">保存修改</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-container').appendChild(modal);
+
+  const typeSelect = modal.querySelector('#edit-con-type');
+  const sessionsGroup = modal.querySelector('#edit-con-sessions-group');
+  typeSelect.addEventListener('change', function() {
+    sessionsGroup.style.display = (this.value === 'followup' || this.value === 'inpatient') ? 'block' : 'none';
+  });
+
+  modal.querySelector('#edit-con-save-btn').addEventListener('click', () => {
+    const newType = modal.querySelector('#edit-con-type').value;
+    const newDate = modal.querySelector('#edit-con-date').value;
+    const newTime = modal.querySelector('#edit-con-time').value;
+    const newNotes = modal.querySelector('#edit-con-notes').value.trim();
+    const newTotal = parseInt(modal.querySelector('#edit-con-total').value) || 0;
+
+    record.type = newType;
+    record.date = newDate + 'T00:00:00.000Z';
+    record.time = newTime;
+    record.notes = newNotes;
+
+    if (newType === 'followup' || newType === 'inpatient') {
+      if (newTotal > 0) patient.totalSessions = newTotal;
+      if (!patient.type || newType === 'inpatient') patient.type = newType;
+    }
+
+    // Recalculate snapshots for this patient's records
+    const patientRecords = DATA.consultations
+      .filter(c => c.patientId === record.patientId && (c.type === 'followup' || c.type === 'inpatient'))
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+    let running = 0;
+    patientRecords.forEach(c => {
+      running++;
+      if (patient.totalSessions > 0) running = Math.min(running, patient.totalSessions);
+      c.totalAtTime = patient.totalSessions || 0;
+      c.completedAtTime = running;
+      c.remainingAtTime = patient.totalSessions > 0 ? patient.totalSessions - running : null;
+      c.renewalAtTime = patient.renewalCount || 0;
+    });
+    patient.completedSessions = running;
+    if (patient.totalSessions > 0) patient.remainingSessions = patient.totalSessions - patient.completedSessions;
+
+    persist();
+    closeModal();
+    renderConsultations();
+    renderDashboard();
+    showToast('咨询记录已更新');
+  });
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+}
+
+// ============================================================
+// RENEWAL (续单)
+// ============================================================
+function openRenewalModal() {
+  const patientId = window._currentConsultationPatientId;
+  const patient = DATA.patients.find(p => p.id === patientId);
+  if (!patient) return;
+
+  const prevTotal = patient.totalSessions || 0;
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <h3>续单 - ${esc(patient.name)}</h3>
+      <p style="color:var(--text-secondary);font-size:13px;margin-bottom:16px">
+        当前总次数：<strong>${prevTotal}</strong>，已完成：<strong>${patient.completedSessions || 0}</strong>，剩余：<strong>${patient.remainingSessions != null ? patient.remainingSessions : '-'}</strong>
+      </p>
+      <div class="form-group">
+        <label>续单咨询次数 *</label>
+        <input type="number" class="form-input" id="renewal-completed" min="1" placeholder="请输入续单咨询次数" value="${patient.renewalCompletedSessions || 5}">
+        <span style="font-size:11px;color:var(--text-muted)">续单后的总次数 = 当前总次数(${prevTotal}) + 续单咨询次数</span>
+      </div>
+      <div class="form-group" style="padding:12px;background:var(--primary-light);border-radius:8px">
+        <span style="font-size:13px;color:var(--primary-dark)">
+          续单后预计总次数：<strong id="renewal-preview">${prevTotal + (patient.renewalCompletedSessions || 5)}</strong>
+        </span>
+      </div>
+      <p style="color:var(--text-muted);font-size:12px;margin-bottom:16px">
+        续单次数将增加 1。当前已续单 ${patient.renewalCount || 0} 次。
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" id="renewal-save-btn">确认续单</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-container').appendChild(modal);
+
+  // Live preview
+  modal.querySelector('#renewal-completed').addEventListener('input', function() {
+    const val = parseInt(this.value) || 0;
+    document.getElementById('renewal-preview').textContent = prevTotal + val;
+  });
+
+  modal.querySelector('#renewal-save-btn').addEventListener('click', () => {
+    const completedCount = parseInt(modal.querySelector('#renewal-completed').value) || 0;
+    if (completedCount <= 0) { showToast('请输入有效的续单咨询次数', 'error'); return; }
+
+    patient.totalSessions = prevTotal + completedCount;
+    patient.remainingSessions = patient.totalSessions - (patient.completedSessions || 0);
+    patient.renewalCount = (patient.renewalCount || 0) + 1;
+    patient.renewalCompletedSessions = completedCount;
+
+    // Update the consultation modal's inputs
+    const totalInput = document.querySelector('#con-total');
+    if (totalInput) {
+      totalInput.value = patient.totalSessions;
+      totalInput.dispatchEvent(new Event('input'));
+    }
+    const renewalCountEl = document.querySelector('#con-renewal-count');
+    if (renewalCountEl) renewalCountEl.value = patient.renewalCount;
+    const renewalCompletedEl = document.querySelector('#con-renewal-completed');
+    if (renewalCompletedEl) renewalCompletedEl.value = patient.renewalCompletedSessions;
+
+    persist();
+    modal.remove();
+    showToast(`续单成功！总次数 ${patient.totalSessions}`);
+  });
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+}
+
+// ============================================================
+// APPOINTMENTS
+// ============================================================
+let calYear, calMonth;
+function initCalendar() {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth() + 1;
+}
+
+function renderAppointments() {
+  renderCalendar();
+  renderAppointmentList();
+}
+
+function renderCalendar() {
+  const daysHeader = document.getElementById('calendar-days-header');
+  const days = ['日', '一', '二', '三', '四', '五', '六'];
+  daysHeader.innerHTML = days.map(d => `<div class="calendar-day-header">${d}</div>`).join('');
+
+  document.getElementById('cal-month-label').textContent = `${calYear}年${calMonth}月`;
+
+  const firstDay = new Date(calYear, calMonth - 1, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+  const prevMonthDays = new Date(calYear, calMonth - 1, 0).getDate();
+
+  const today = getToday();
+  const grid = document.getElementById('calendar-grid');
+
+  function dayHTML(dateStr, d, isOtherMonth) {
+    const appts = DATA.appointments.filter(a => a.date.slice(0, 10) === dateStr && a.status !== 'deleted');
+    const isToday = dateStr === today;
+    const isVacation = DATA.vacations.some(v => dateStr >= v.start && dateStr <= v.end);
+    const apptHTML = appts.map(a => {
+      const cls = a.status === 'cancelled' || a.status === 'deleted' ? 'cancelled' :
+                  a.status === 'completed' ? 'completed' : 'scheduled';
+      return `<div class="day-appt-item ${cls}" title="${esc(a.patientName)} ${a.time}">${esc(a.patientName)} ${a.time || ''}</div>`;
+    }).join('');
+    const totalCount = appts.length;
+
+    return `<div class="calendar-day${isOtherMonth ? ' other-month' : ''}${isToday ? ' today' : ''}${isVacation ? ' vacation' : ''}" data-date="${dateStr}" onclick="selectDate('${dateStr}')">
+      <div class="day-header">
+        <div class="day-num">${d}</div>
+        ${totalCount > 0 ? `<div class="day-total">${totalCount}</div>` : ''}
+      </div>
+      <div class="day-appts">${apptHTML}</div>
+    </div>`;
+  }
+
+  let html = '';
+  // Previous month
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const d = prevMonthDays - i;
+    const m = calMonth === 1 ? 12 : calMonth - 1;
+    const y = calMonth === 1 ? calYear - 1 : calYear;
+    html += dayHTML(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, true);
+  }
+  // Current month
+  for (let d = 1; d <= daysInMonth; d++) {
+    html += dayHTML(`${calYear}-${String(calMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, false);
+  }
+  // Next month
+  const remaining = 42 - (firstDay + daysInMonth);
+  for (let d = 1; d <= remaining; d++) {
+    const m = calMonth === 12 ? 1 : calMonth + 1;
+    const y = calMonth === 12 ? calYear + 1 : calYear;
+    html += dayHTML(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, true);
+  }
+
+  grid.innerHTML = html;
+}
+
+function changeMonth(delta) {
+  calMonth += delta;
+  if (calMonth > 12) { calMonth = 1; calYear++; }
+  if (calMonth < 1) { calMonth = 12; calYear--; }
+  renderCalendar();
+}
+
+function selectDate(dateStr) {
+  document.querySelectorAll('.calendar-day').forEach(d => d.classList.remove('selected'));
+  const el = document.querySelector(`.calendar-day[data-date="${dateStr}"]`);
+  if (el) el.classList.add('selected');
+  renderAppointmentList(dateStr);
+}
+
+function renderAppointmentList(filterDate = null) {
+  const container = document.getElementById('appointments-list');
+  let list = [...DATA.appointments].sort((a, b) => b.date.localeCompare(a.date));
+
+  if (filterDate) {
+    list = list.filter(a => a.date.slice(0, 10) === filterDate);
+  }
+
+  if (list.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>暂无预约</p></div>';
+    return;
+  }
+
+  container.innerHTML = list.map(a => {
+    const statusLabels = { scheduled: '待咨询', completed: '已完成', cancelled: '已取消', deleted: '已删除' };
+    const rowStyle = a.status === 'deleted' ? 'opacity:0.5;text-decoration:line-through' : '';
+    return `<div class="appt-item" style="${rowStyle}">
+      <div class="appt-info">
+        <div class="appt-name">${esc(a.patientName)} ${tagHTML(a.type)}</div>
+        <div class="appt-meta">${a.date.slice(0, 10)} ${a.time} · ${statusLabels[a.status] || a.status}${a.notes ? ' · ' + esc(a.notes) : ''}</div>
+      </div>
+      <div class="appt-actions">
+        ${a.status === 'scheduled' ? `<button class="btn btn-outline btn-sm" onclick="completeAppt('${a.id}')">完成</button>` : ''}
+        ${a.status !== 'cancelled' && a.status !== 'deleted' ? `<button class="btn btn-outline btn-sm" onclick="cancelAppt('${a.id}')" style="color:#E74C3C">取消</button>` : ''}
+        ${a.status !== 'deleted' ? `<button class="action-link danger" onclick="deleteAppt('${a.id}')">删除</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openApptModal() {
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <h3>新建预约</h3>
+      <div class="form-group">
+        <label>选择患者 *</label>
+        <input type="text" class="form-input" id="appt-patient-search" placeholder="🔍 输入姓名搜索患者..." style="margin-bottom:8px" autocomplete="off">
+        <select class="form-select" id="appt-patient" size="6" style="max-height:180px;overflow-y:auto">
+          <option value="">-- 请选择患者 --</option>
+          ${DATA.patients.map(p => `<option value="${p.id}" data-name="${esc(p.name)}">${esc(p.name)}${p.type ? ' (' + (p.type === 'initial' ? '初诊' : p.type === 'followup' ? '复诊' : '住院') + ')' : ''}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>咨询类型</label>
+        <select class="form-select" id="appt-type">
+          <option value="initial">初诊</option>
+          <option value="followup">复诊</option>
+          <option value="inpatient">住院咨询</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>预约日期 *</label>
+          <input type="date" class="form-input" id="appt-date" value="${getToday()}">
+          <div id="appt-vacation-warn" style="display:none;margin-top:6px;padding:6px 10px;background:#FFF3E0;color:#E65100;border-radius:6px;font-size:12px">⚠️ 该日期为休假日期，请确认是否要继续预约</div>
+        </div>
+        <div class="form-group">
+          <label>预约时间</label>
+          <select class="form-select" id="appt-time">
+            ${Array.from({length: 24}, (_, i) => `<option value="${i}:00" ${i === 9 ? 'selected' : ''}>${i}:00</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <input type="text" class="form-input" id="appt-notes" placeholder="预约备注（可选）">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" id="appt-save-btn">创建预约</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-container').appendChild(modal);
+
+  modal.querySelector('#appt-patient').addEventListener('change', function() {
+    const p = DATA.patients.find(p => p.id === this.value);
+    if (p && p.type) {
+      modal.querySelector('#appt-type').value = p.type;
+    } else {
+      modal.querySelector('#appt-type').value = 'initial';
+    }
+  });
+
+  // Patient search filter
+  modal.querySelector('#appt-patient-search').addEventListener('input', function() {
+    const query = this.value.toLowerCase().trim();
+    const select = modal.querySelector('#appt-patient');
+    const options = select.querySelectorAll('option');
+    let visibleCount = 0;
+    options.forEach(opt => {
+      if (!opt.value) { opt.style.display = ''; return; }
+      const name = (opt.getAttribute('data-name') || '').toLowerCase();
+      if (!query || name.includes(query)) {
+        opt.style.display = '';
+        visibleCount++;
+      } else {
+        opt.style.display = 'none';
+      }
+    });
+    select.size = Math.max(2, Math.min(visibleCount + 1, 10));
+  });
+
+  // Vacation date warning
+  const apptDateInput = modal.querySelector('#appt-date');
+  const vacWarn = modal.querySelector('#appt-vacation-warn');
+  const apptTimeInput = modal.querySelector('#appt-time');
+  function checkVacation() {
+    const dateVal = apptDateInput.value;
+    const timeVal = apptTimeInput.value;
+    const vac = DATA.vacations.find(v => dateVal >= v.start && dateVal <= v.end);
+    if (vac) {
+      const timeMatch = vac.startTime && vac.endTime ? ` (${vac.startTime}~${vac.endTime})` : ' (全天)';
+      const exactMatch = (vac.startTime && vac.endTime && timeVal) ? 
+        (timeVal >= vac.startTime && timeVal <= vac.endTime) : true;
+      vacWarn.style.display = 'block';
+      vacWarn.innerHTML = exactMatch 
+        ? `⚠️ 该日期${timeMatch}为休假时段，请确认是否要继续预约`
+        : `⚠️ 该日期${timeMatch}为休假时段（当前时间不在休假范围内）`;
+      vacWarn.style.background = exactMatch ? '#FFF3E0' : '#F0FDF4';
+      vacWarn.style.color = exactMatch ? '#E65100' : '#166534';
+    } else {
+      vacWarn.style.display = 'none';
+    }
+  }
+  apptDateInput.addEventListener('change', checkVacation);
+  apptTimeInput.addEventListener('change', checkVacation);
+  checkVacation(); // initial check
+
+  modal.querySelector('#appt-save-btn').addEventListener('click', () => {
+    const patientId = modal.querySelector('#appt-patient').value;
+    const type = modal.querySelector('#appt-type').value;
+    const date = modal.querySelector('#appt-date').value;
+    const time = modal.querySelector('#appt-time').value;
+    const notes = modal.querySelector('#appt-notes').value.trim();
+
+    if (!patientId) { showToast('请选择患者', 'error'); return; }
+
+    const patient = DATA.patients.find(p => p.id === patientId);
+    DATA.appointments.push({
+      id: uid(),
+      patientId,
+      patientName: patient?.name || '',
+      type,
+      date: date + 'T00:00:00.000Z',
+      time,
+      status: 'scheduled',
+      notes
+    });
+
+    persist();
+    closeModal();
+    renderAppointments();
+    renderDashboard();
+    showToast('预约已创建');
+  });
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+}
+
+function completeAppt(id) {
+  const appt = DATA.appointments.find(a => a.id === id);
+  if (!appt) return;
+  appt.status = 'completed';
+  persist();
+  renderAppointments();
+  renderDashboard();
+  showToast('预约已标记为完成');
+}
+
+function cancelAppt(id) {
+  const appt = DATA.appointments.find(a => a.id === id);
+  if (!appt || appt.status === 'deleted') return;
+  appt.status = 'cancelled';
+  persist();
+  renderAppointments();
+  renderDashboard();
+  showToast('预约已取消');
+}
+
+function deleteAppt(id) {
+  if (!confirm('确定删除该预约？')) return;
+  const appt = DATA.appointments.find(a => a.id === id);
+  if (!appt) return;
+  appt.status = 'deleted';
+  persist();
+  renderAppointments();
+  renderDashboard();
+  showToast('预约已删除');
+}
+
+// ============================================================
+// SCHEDULE VIEW (排课视图)
+// ============================================================
+let schedCalYear, schedCalMonth;
+function initScheduleCalendar() {
+  const now = new Date();
+  schedCalYear = now.getFullYear();
+  schedCalMonth = now.getMonth() + 1;
+}
+
+function renderSchedule() {
+  renderScheduleCalendar();
+}
+
+function renderScheduleCalendar() {
+  const daysHeader = document.getElementById('schedule-calendar-days-header');
+  const days = ['日', '一', '二', '三', '四', '五', '六'];
+  daysHeader.innerHTML = days.map(d => `<div class="calendar-day-header">${d}</div>`).join('');
+  document.getElementById('schedule-cal-month-label').textContent = `${schedCalYear}年${schedCalMonth}月`;
+
+  const firstDay = new Date(schedCalYear, schedCalMonth - 1, 1).getDay();
+  const daysInMonth = new Date(schedCalYear, schedCalMonth, 0).getDate();
+  const prevMonthDays = new Date(schedCalYear, schedCalMonth - 1, 0).getDate();
+  const today = getToday();
+
+  function cellHTML(dateStr, d, isOtherMonth) {
+    const cons = DATA.consultations.filter(c => c.date.slice(0, 10) === dateStr);
+    const appts = DATA.appointments.filter(a => a.date.slice(0, 10) === dateStr && a.status !== 'deleted');
+    const items = [];
+    cons.forEach(c => items.push({ label: `${esc(c.patientName)} ${c.time || ''}`, cls: 'consultation' }));
+    appts.forEach(a => {
+      const cls = a.status === 'completed' ? 'appointment-completed' : 'appointment';
+      items.push({ label: `📅 ${esc(a.patientName)} ${a.time || ''}`, cls });
+    });
+    const totalCount = items.length;
+    const isToday = dateStr === today;
+    const isVacation = DATA.vacations.some(v => dateStr >= v.start && dateStr <= v.end);
+    return `<div class="calendar-day${isOtherMonth ? ' other-month' : ''}${isToday ? ' today' : ''}${isVacation ? ' vacation' : ''}" data-date="${dateStr}" onclick="selectScheduleDate('${dateStr}')">
+      <div class="day-header">
+        <div class="day-num">${d}</div>
+        ${totalCount > 0 ? `<div class="day-total">${totalCount}</div>` : ''}
+      </div>
+      <div class="day-appts">${items.map(i => `<div class="day-appt-item ${i.cls}">${i.label}</div>`).join('')}</div>
+    </div>`;
+  }
+
+  let html = '';
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const d = prevMonthDays - i;
+    const m = schedCalMonth === 1 ? 12 : schedCalMonth - 1;
+    const y = schedCalMonth === 1 ? schedCalYear - 1 : schedCalYear;
+    html += cellHTML(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, true);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    html += cellHTML(`${schedCalYear}-${String(schedCalMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, false);
+  }
+  const remaining = 42 - (firstDay + daysInMonth);
+  for (let d = 1; d <= remaining; d++) {
+    const m = schedCalMonth === 12 ? 1 : schedCalMonth + 1;
+    const y = schedCalMonth === 12 ? schedCalYear + 1 : schedCalYear;
+    html += cellHTML(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, true);
+  }
+  document.getElementById('schedule-calendar-grid').innerHTML = html;
+  document.getElementById('schedule-day-detail').innerHTML = '<div class="empty-state"><div class="empty-icon">👆</div><p>点击日期查看当日详情</p></div>';
+}
+
+function changeScheduleMonth(delta) {
+  schedCalMonth += delta;
+  if (schedCalMonth > 12) { schedCalMonth = 1; schedCalYear++; }
+  if (schedCalMonth < 1) { schedCalMonth = 12; schedCalYear--; }
+  renderScheduleCalendar();
+}
+
+function selectScheduleDate(dateStr) {
+  document.querySelectorAll('#schedule-calendar-grid .calendar-day').forEach(d => d.classList.remove('selected'));
+  const el = document.querySelector(`#schedule-calendar-grid .calendar-day[data-date="${dateStr}"]`);
+  if (el) el.classList.add('selected');
+  const cons = DATA.consultations.filter(c => c.date.slice(0, 10) === dateStr);
+  const appts = DATA.appointments.filter(a => a.date.slice(0, 10) === dateStr && a.status !== 'deleted');
+  const all = [
+    ...cons.map(c => ({ type: 'consultation', name: c.patientName, time: c.time || '-', tag: c.type, extra: '' })),
+    ...appts.map(a => ({ type: 'appointment', name: a.patientName, time: a.time || '-', tag: a.type, extra: a.status === 'completed' ? '已完成' : a.status === 'cancelled' ? '已取消' : '待咨询' }))
+  ].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const container = document.getElementById('schedule-day-detail');
+  if (all.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><p>${dateStr} 暂无记录</p></div>`;
+    return;
+  }
+  container.innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:12px;flex-wrap:wrap">
+      <span style="font-weight:600;font-size:15px;color:var(--text)">${dateStr}</span>
+      <span style="font-size:12px;padding:2px 8px;background:var(--primary-light);color:var(--primary-dark);border-radius:10px;font-weight:500">咨询 ${cons.length}</span>
+      <span style="font-size:12px;padding:2px 8px;background:var(--accent-light);color:var(--accent);border-radius:10px;font-weight:500">预约 ${appts.length}</span>
+      <span style="font-size:12px;font-weight:600;color:var(--text-muted)">累计 ${all.length} 条</span>
+    </div>
+    ${all.map(item => `
+      <div class="schedule-detail-item">
+        <div class="schedule-detail-dot ${item.type}"></div>
+        <div class="schedule-detail-info">
+          <div class="sd-name">${esc(item.name)}</div>
+          <div class="sd-meta">${item.time} · ${tagHTML(item.tag)} · ${item.extra}</div>
+        </div>
+        <div class="schedule-detail-badge ${item.type}">${item.type === 'consultation' ? '咨询记录' : '预约'}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+// ============================================================
+// VACATION MANAGEMENT
+// ============================================================
+let vacCalYear, vacCalMonth;
+function initVacationCalendar() {
+  const now = new Date();
+  vacCalYear = now.getFullYear();
+  vacCalMonth = now.getMonth() + 1;
+}
+
+function isVacationDate(dateStr, timeStr) {
+  return DATA.vacations.some(v => {
+    if (dateStr < v.start || dateStr > v.end) return false;
+    // If vacation has time range, check if the given time falls within it
+    if (timeStr && v.startTime && v.endTime) {
+      return timeStr >= v.startTime && timeStr <= v.endTime;
+    }
+    // If vacation has no time range, it's a full-day vacation
+    return true;
+  });
+}
+
+function renderVacation() {
+  renderVacationCalendar();
+  renderVacationList();
+}
+
+function renderVacationCalendar() {
+  const daysHeader = document.getElementById('vacation-calendar-days-header');
+  const days = ['日', '一', '二', '三', '四', '五', '六'];
+  daysHeader.innerHTML = days.map(d => `<div class="calendar-day-header">${d}</div>`).join('');
+
+  document.getElementById('vacation-cal-month-label').textContent = `${vacCalYear}年${vacCalMonth}月`;
+
+  const firstDay = new Date(vacCalYear, vacCalMonth - 1, 1).getDay();
+  const daysInMonth = new Date(vacCalYear, vacCalMonth, 0).getDate();
+  const prevMonthDays = new Date(vacCalYear, vacCalMonth - 1, 0).getDate();
+
+  const today = getToday();
+  const grid = document.getElementById('vacation-calendar-grid');
+
+  function vacDayHTML(dateStr, d, isOtherMonth, onClick) {
+    const isToday = dateStr === today;
+    const isVac = isVacationDate(dateStr);
+    return `<div class="calendar-day${isOtherMonth ? ' other-month' : ''}${isToday ? ' today' : ''}${isVac ? ' vacation' : ''}" data-date="${dateStr}"${onClick ? ` onclick="${onClick}"` : ''}>
+      <div class="day-header">
+        <div class="day-num">${d}</div>
+      </div>
+      <div class="day-appts"></div>
+    </div>`;
+  }
+
+  let html = '';
+
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const d = prevMonthDays - i;
+    const m = vacCalMonth === 1 ? 12 : vacCalMonth - 1;
+    const y = vacCalMonth === 1 ? vacCalYear - 1 : vacCalYear;
+    html += vacDayHTML(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, true, '');
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    html += vacDayHTML(`${vacCalYear}-${String(vacCalMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, false, `toggleVacationDate('${vacCalYear}-${String(vacCalMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}')`);
+  }
+
+  const remaining = 42 - (firstDay + daysInMonth);
+  for (let d = 1; d <= remaining; d++) {
+    const m = vacCalMonth === 12 ? 1 : vacCalMonth + 1;
+    const y = vacCalMonth === 12 ? vacCalYear + 1 : vacCalYear;
+    html += vacDayHTML(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, d, true, '');
+  }
+
+  grid.innerHTML = html;
+}
+
+function changeVacationMonth(delta) {
+  vacCalMonth += delta;
+  if (vacCalMonth > 12) { vacCalMonth = 1; vacCalYear++; }
+  if (vacCalMonth < 1) { vacCalMonth = 12; vacCalYear--; }
+  renderVacationCalendar();
+}
+
+function toggleVacationDate(dateStr) {
+  const existing = DATA.vacations.find(v => v.start === dateStr && v.end === dateStr && !v.startTime && !v.endTime);
+  if (existing) {
+    DATA.vacations = DATA.vacations.filter(v => v !== existing);
+    persist();
+    renderVacationCalendar();
+    renderVacationList();
+    showToast('已取消该日休假');
+  } else {
+    DATA.vacations.push({ id: uid(), start: dateStr, end: dateStr, startTime: null, endTime: null, label: '' });
+    DATA.vacations.sort((a, b) => a.start.localeCompare(b.start));
+    mergeVacationsWithTime();
+    persist();
+    renderVacationCalendar();
+    renderVacationList();
+    showToast('已设为全天休假');
+  }
+}
+
+function mergeVacationsWithTime() {
+  const merged = [];
+  for (const v of DATA.vacations) {
+    const last = merged[merged.length - 1];
+    // Only merge if both are full-day (no time) and adjacent
+    if (last && !last.startTime && !last.endTime && !v.startTime && !v.endTime) {
+      const nextDay = new Date(last.end);
+      nextDay.setDate(nextDay.getDate() + 1);
+      if (v.start <= nextDay.toISOString().slice(0, 10)) {
+        last.end = v.end > last.end ? v.end : last.end;
+        continue;
+      }
+    }
+    merged.push({ ...v });
+  }
+  DATA.vacations = merged;
+}
+
+function renderVacationList() {
+  const container = document.getElementById('vacation-list');
+  const list = [...DATA.vacations].sort((a, b) => a.start.localeCompare(b.start));
+
+  if (list.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🏖️</div><p>暂无休假安排</p></div>';
+    return;
+  }
+
+  container.innerHTML = list.map(v => {
+    const days = v.start === v.end ? 1 :
+      Math.floor((new Date(v.end) - new Date(v.start)) / (1000 * 60 * 60 * 24)) + 1;
+    const dateLabel = v.start === v.end ? v.start : `${v.start} ~ ${v.end}`;
+    const timeLabel = (v.startTime || v.endTime)
+      ? ` ${v.startTime || '全天'} ~ ${v.endTime || '全天'}`
+      : '';
+    const dayStr = days === 1 ? '1 天' : `${days} 天`;
+    return `<div class="vacation-list-item">
+      <div class="vacation-info">
+        <span style="font-size:20px">🏖️</span>
+        <div>
+          <div class="vacation-dates">${dateLabel}</div>
+          <div class="vacation-label">${dayStr}${timeLabel ? ' · ' + timeLabel.trim() : ''}</div>
+        </div>
+      </div>
+      <div>
+        <button class="action-link danger" onclick="deleteVacation('${v.id}')">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openVacationModal() {
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <h3>添加休假</h3>
+      <p style="color:var(--text-secondary);font-size:13px;margin-bottom:16px">
+        提示：在日历上点击日期即可快速切换全天休假。也可以填写日期范围和时间批量添加。
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>开始日期 *</label>
+          <input type="date" class="form-input" id="vac-start" value="${getToday()}">
+        </div>
+        <div class="form-group">
+          <label>结束日期</label>
+          <input type="date" class="form-input" id="vac-end" value="${getToday()}">
+        </div>
+      </div>
+      <div class="form-row" style="margin-top:4px">
+        <div class="form-group">
+          <label>开始时间 <span style="color:var(--text-muted);font-weight:400">(可选，默认全天)</span></label>
+          <input type="time" class="form-input" id="vac-start-time" placeholder="全天">
+        </div>
+        <div class="form-group">
+          <label>结束时间 <span style="color:var(--text-muted);font-weight:400">(可选)</span></label>
+          <input type="time" class="form-input" id="vac-end-time" placeholder="全天">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" id="vac-save-btn">添加休假</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-container').appendChild(modal);
+
+  modal.querySelector('#vac-save-btn').addEventListener('click', () => {
+    const start = modal.querySelector('#vac-start').value;
+    const end = modal.querySelector('#vac-end').value || start;
+    const startTime = modal.querySelector('#vac-start-time').value;
+    const endTime = modal.querySelector('#vac-end-time').value;
+
+    if (end < start) { showToast('结束日期不能早于开始日期', 'error'); return; }
+
+    DATA.vacations.push({
+      id: uid(),
+      start,
+      end,
+      startTime: startTime || null,
+      endTime: endTime || null,
+      label: ''
+    });
+    DATA.vacations.sort((a, b) => a.start.localeCompare(b.start));
+    mergeVacationsWithTime();
+    persist();
+    closeModal();
+    renderVacationCalendar();
+    renderVacationList();
+    showToast('休假已添加');
+  });
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+}
+
+function deleteVacation(id) {
+  if (!confirm('确定删除该休假记录？')) return;
+  DATA.vacations = DATA.vacations.filter(v => v.id !== id);
+  persist();
+  renderVacationCalendar();
+  renderVacationList();
+  showToast('休假已删除');
+}
+
+// ============================================================
+// STATISTICS
+// ============================================================
+let currentPeriod = 'day';
+
+function renderStats() {
+  const range = getPeriodRange(currentPeriod);
+
+  // Count consultations in period
+  const periodCons = DATA.consultations.filter(c => {
+    const d = c.date.slice(0, 10);
+    return d >= range.start && d <= range.end;
+  });
+
+  const periodInitial = periodCons.filter(c => c.type === 'initial');
+  const periodFollowup = periodCons.filter(c => c.type === 'followup');
+  const periodInpatient = periodCons.filter(c => c.type === 'inpatient');
+
+  // 累计数
+  const cumInitial = DATA.patients.filter(p => p.type === 'initial' || p.type === 'followup' || p.type === 'inpatient').length;
+  const cumFollowup = DATA.patients.filter(p => p.type === 'followup').length;
+  const cumInpatient = DATA.patients.filter(p => p.type === 'inpatient').length;
+
+  // 当日/当期总续单数 = 复诊+住院咨询
+  const periodRenewal = periodFollowup.length + periodInpatient.length;
+
+  // 当期初诊转复诊数量
+  const periodConvertedInitial = periodFollowup.filter(c => {
+    const p = DATA.patients.find(p => p.id === c.patientId);
+    return p && p.convertedFromInitial;
+  }).length;
+
+  // 复诊续单数：当期复诊中，患者在此时间段之前已有复诊记录
+  const periodFollowupContinue = periodFollowup.filter(c => {
+    const priorFollowups = DATA.consultations.filter(
+      pc => pc.patientId === c.patientId && pc.type === 'followup' && pc.id !== c.id && pc.date.slice(0, 10) < range.start
+    );
+    return priorFollowups.length > 0;
+  }).length;
+
+  // ========== 6-card stats grid ==========
+  document.getElementById('stats-daily-cards').innerHTML = `
+    <div class="daily-stat-item em">
+      <div class="ds-label">初诊数（人）</div>
+      <div class="ds-value">${periodInitial.length}</div>
+      <div class="ds-sub">累计 ${cumInitial} 人</div>
+    </div>
+    <div class="daily-stat-item">
+      <div class="ds-label">复诊数（人）</div>
+      <div class="ds-value">${periodFollowup.length}</div>
+      <div class="ds-sub">累计 ${cumFollowup} 人</div>
+    </div>
+    <div class="daily-stat-item">
+      <div class="ds-label">住院数（人）</div>
+      <div class="ds-value">${periodInpatient.length}</div>
+      <div class="ds-sub">累计 ${cumInpatient} 人</div>
+    </div>
+    <div class="daily-stat-item">
+      <div class="ds-label">总续单数（次）</div>
+      <div class="ds-value">${periodRenewal}</div>
+      <div class="ds-sub">复诊 + 住院</div>
+    </div>
+    <div class="daily-stat-item">
+      <div class="ds-label">初诊转复诊（人）</div>
+      <div class="ds-value">${periodConvertedInitial}</div>
+      <div class="ds-sub">初诊→复诊转化</div>
+    </div>
+    <div class="daily-stat-item">
+      <div class="ds-label">复诊续单数（次）</div>
+      <div class="ds-value">${periodFollowupContinue}</div>
+      <div class="ds-sub">非首次复诊</div>
+    </div>
+  `;
+
+  // ========== 咨询情况表格 ==========
+  const periodConsSorted = [...periodCons].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const tableContainer = document.getElementById('stats-consultation-table');
+  if (periodConsSorted.length === 0) {
+    tableContainer.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><p>该时段暂无咨询记录</p></div>';
+  } else {
+    tableContainer.innerHTML = `
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">共 ${periodConsSorted.length} 条，超出 10 条可纵向滚动</div>
+      <div class="table-wrap" style="max-height:420px;overflow-y:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>姓名</th>
+              <th>咨询时间</th>
+              <th>类型</th>
+              <th>剩余次数</th>
+              <th>续单次数</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${periodConsSorted.map(c => {
+              let remaining = '0';
+              let renewalStr = '-';
+              if (c.type === 'followup') {
+                remaining = c.remainingAtTime != null ? String(c.remainingAtTime) : '-';
+                renewalStr = String(c.renewalAtTime != null ? c.renewalAtTime : 0);
+              } else if (c.type === 'inpatient') {
+                remaining = '住';
+              }
+              return `<tr>
+                <td><strong>${esc(c.patientName)}</strong></td>
+                <td>${c.date.slice(0, 10)} ${c.time || ''}</td>
+                <td>${tagHTML(c.type)}</td>
+                <td>${remaining}</td>
+                <td>${renewalStr}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  // ========== 咨询类型分布 ==========
+  const initialCount = periodInitial.length;
+  const followupCount = periodFollowup.length;
+  const inpatientCount = periodInpatient.length;
+  const maxVal = Math.max(initialCount, followupCount, inpatientCount, 1);
+  document.getElementById('stats-distribution').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      ${[
+        { label: '初诊', count: initialCount, color: 'var(--primary)', bg: 'var(--primary-light)' },
+        { label: '复诊', count: followupCount, color: 'var(--accent)', bg: 'var(--accent-light)' },
+        { label: '住院咨询', count: inpatientCount, color: '#6B7DB3', bg: '#EEF0F8' }
+      ].map(item => `
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="width:60px;font-size:13px;font-weight:500">${item.label}</span>
+          <div style="flex:1;height:28px;background:${item.bg};border-radius:6px;overflow:hidden">
+            <div style="height:100%;width:${(item.count / maxVal) * 100}%;background:${item.color};border-radius:6px;transition:width 0.6s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:10px">
+              <span style="font-size:12px;color:white;font-weight:600">${item.count}</span>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // ========== 复诊转化率 ==========
+  const totalInitialAll = DATA.patients.filter(p => p.type !== 'inpatient').length;
+  const convertedAll = DATA.patients.filter(p => p.convertedFromInitial).length;
+  const rate = totalInitialAll > 0 ? Math.round((convertedAll / totalInitialAll) * 100) : 0;
+
+  const periodInitialPatientIds = new Set(
+    DATA.consultations.filter(c => c.type === 'initial' && c.date.slice(0,10) >= range.start && c.date.slice(0,10) <= range.end).map(c => c.patientId)
+  );
+  const periodConverted = [...periodInitialPatientIds].filter(pid => {
+    const p = DATA.patients.find(p => p.id === pid);
+    return p && p.convertedFromInitial;
+  }).length;
+  const periodRate = periodInitialPatientIds.size > 0 ? Math.round((periodConverted / periodInitialPatientIds.size) * 100) : 0;
+
+  document.getElementById('stats-conversion').innerHTML = `
+    <div class="conversion-display">
+      <div class="conversion-circle" style="--pct:${rate}%">
+        <div class="conversion-value">${rate}%</div>
+      </div>
+      <div class="conversion-detail">
+        <div><strong>整体复诊转化率</strong></div>
+        <div>初诊患者 ${totalInitialAll} 人 → 转为复诊 ${convertedAll} 人</div>
+        <div style="margin-top:8px;color:var(--text-muted);font-size:12px">
+          ${currentPeriod === 'day' ? '今日' : currentPeriod === 'week' ? '本周' : currentPeriod === 'month' ? '本月' : currentPeriod === 'year' ? '本年' : `${customRange.start} ~ ${customRange.end}`}
+          初诊 ${periodInitialPatientIds.size} 人 → 转化 ${periodConverted} 人 (${periodRate}%)
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Stats tab switching
+let customRange = { start: getToday(), end: getToday() };
+document.getElementById('stats-tabs').addEventListener('click', (e) => {
+  if (!e.target.classList.contains('tab')) return;
+  document.querySelectorAll('#stats-tabs .tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  currentPeriod = e.target.dataset.period;
+  const customEl = document.getElementById('stats-custom-range');
+  if (currentPeriod === 'custom') {
+    customEl.style.display = 'flex';
+    // Pre-fill date inputs
+    document.getElementById('stats-custom-start').value = customRange.start;
+    document.getElementById('stats-custom-end').value = customRange.end;
+  } else {
+    customEl.style.display = 'none';
+  }
+  renderStats();
+});
+
+function applyCustomRange() {
+  const start = document.getElementById('stats-custom-start').value;
+  const end = document.getElementById('stats-custom-end').value;
+  if (!start || !end) { showToast('请选择起止日期', 'error'); return; }
+  if (end < start) { showToast('结束日期不能早于开始日期', 'error'); return; }
+  customRange = { start, end };
+  renderStats();
+  showToast(`已切换至 ${start} ~ ${end}`);
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function closeModal() {
+  const container = document.getElementById('modal-container');
+  container.innerHTML = '';
+}
+
+// ============================================================
+// IMPORT / EXPORT
+// ============================================================
+function exportData(type) {
+  const data = type === 'patients' ? DATA.patients :
+               type === 'consultations' ? DATA.consultations :
+               type === 'appointments' ? DATA.appointments : [];
+  if (data.length === 0) { showToast('无数据可导出', 'error'); return; }
+
+  const csvRows = [];
+  const headers = Object.keys(data[0]);
+  csvRows.push(headers.join(','));
+  data.forEach(row => {
+    csvRows.push(headers.map(h => {
+      const v = row[h];
+      if (v == null) return '';
+      const s = typeof v === 'string' ? v : JSON.stringify(v);
+      return '"' + s.replace(/"/g, '""') + '"';
+    }).join(','));
+  });
+
+  const labelMap = { patients: '患者', consultations: '咨询记录', appointments: '预约' };
+  const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `心语咨询_${labelMap[type]}_${getToday()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`已导出 ${data.length} 条${labelMap[type]}数据`);
+}
+
+function importData(type) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.csv';
+  input.onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        const text = ev.target.result;
+        const lines = text.split('\n').filter(l => l.trim());
+        if (lines.length < 2) { showToast('文件为空或格式不正确', 'error'); return; }
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+        const newRecords = [];
+        for (let i = 1; i < lines.length; i++) {
+          const vals = parseCSVLine(lines[i]);
+          const obj = {};
+          headers.forEach((h, idx) => {
+            let v = vals[idx] || '';
+            if (v === '') { obj[h] = null; return; }
+            // Try to parse as JSON (for booleans, numbers, objects)
+            if (v === 'true') { obj[h] = true; return; }
+            if (v === 'false') { obj[h] = false; return; }
+            if (/^-?\d+(\.\d+)?$/.test(v)) { obj[h] = parseFloat(v); return; }
+            try { obj[h] = JSON.parse(v); } catch { obj[h] = v; }
+          });
+          newRecords.push(obj);
+        }
+        if (newRecords.length === 0) { showToast('未解析到数据', 'error'); return; }
+
+        const labelMap = { patients: '患者', consultations: '咨询记录', appointments: '预约' };
+        if (!confirm(`将导入 ${newRecords.length} 条${labelMap[type]}数据，可能覆盖已有数据，确定继续？`)) return;
+
+        // Merge: replace existing records with matching id, append new ones
+        const existingIds = new Set(DATA[type].map(r => r.id));
+        const merged = DATA[type].filter(r => {
+          // Keep records not in the import
+          return !newRecords.some(nr => nr.id === r.id);
+        });
+        newRecords.forEach(nr => {
+          if (!nr.id) nr.id = uid();
+          merged.push(nr);
+        });
+
+        DATA[type] = merged;
+        persist();
+        // Re-render the current page
+        renderPage(type === 'patients' ? 'patients' : type === 'consultations' ? 'consultation' : 'appointments');
+        if (type === 'patients' || type === 'consultations') renderDashboard();
+        showToast(`已导入 ${newRecords.length} 条${labelMap[type]}数据`);
+      } catch (err) {
+        showToast('导入失败：' + err.message, 'error');
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+  };
+  input.click();
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (i + 1 < line.length && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        current += c;
+      }
+    } else {
+      if (c === '"') {
+        inQuotes = true;
+      } else if (c === ',') {
+        result.push(current);
+        current = '';
+      } else {
+        current += c;
+      }
+    }
+  }
+  result.push(current);
+  return result;
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function esc(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+// 修复数据：从实际咨询记录重新计算所有患者的已完成次数
+function repairPatientData() {
+  DATA.patients.forEach(p => {
+    // 修复：如果患者有住院咨询记录但类型不是 inpatient，自动修正
+    const inpatientCons = DATA.consultations.filter(c => c.patientId === p.id && c.type === 'inpatient');
+    if (inpatientCons.length > 0 && p.type !== 'inpatient') {
+      p.type = 'inpatient';
+    }
+    if (p.type === 'followup' || p.type === 'inpatient') {
+      const actualCount = DATA.consultations.filter(
+        c => c.patientId === p.id && (c.type === 'followup' || c.type === 'inpatient')
+      ).length;
+      if (p.completedSessions !== actualCount) {
+        p.completedSessions = Math.min(actualCount, p.totalSessions || actualCount);
+        if (p.totalSessions > 0) {
+          p.remainingSessions = p.totalSessions - p.completedSessions;
+        }
+      }
+    }
+  });
+  persist();
+}
+repairPatientData();
+
+// 迁移旧数据：为没有快照的旧记录补填快照字段
+function migrateOldRecords() {
+  let migrated = false;
+  DATA.patients.forEach(p => {
+    const patientRecords = DATA.consultations
+      .filter(c => c.patientId === p.id && (c.type === 'followup' || c.type === 'inpatient'))
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+    let running = 0;
+    patientRecords.forEach(c => {
+      if (c.totalAtTime == null) {
+        running++;
+        if (p.totalSessions > 0) running = Math.min(running, p.totalSessions);
+        c.totalAtTime = p.totalSessions || 0;
+        c.completedAtTime = running;
+        c.remainingAtTime = p.totalSessions > 0 ? p.totalSessions - running : null;
+        c.renewalAtTime = p.renewalCount || 0;
+        migrated = true;
+      }
+    });
+  });
+  if (migrated) persist();
+}
+migrateOldRecords();
+
+// 页面初始化（不依赖 Supabase）
+initCalendar();
+initVacationCalendar();
+initScheduleCalendar();
+renderDashboard();
+</script>
+
+</body>
+</html>
