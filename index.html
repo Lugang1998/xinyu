@@ -1118,11 +1118,11 @@ const SUPABASE_URL = 'https://wnsenukwjvrsosqedtqf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_YgjW-z00uCKx-yeu6AyN5w_8A-W7IgJ';
 function loadData(){const r=localStorage.getItem(STORAGE_KEY);return r?JSON.parse(r):{patients:[],consultations:[],appointments:[],vacations:[]}}
 function saveData(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d))}
-let DATA=loadData();let syncTimer=null,syncPollTimer=null;let lastCloudTime='';
-function persist(){saveData(DATA);pushToSupabase()}
-async function pushToSupabase(){clearTimeout(syncTimer);syncTimer=setTimeout(async()=>{try{const now=new Date().toISOString();lastCloudTime=now;await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main',{method:'PATCH',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({data:DATA,updated_at:now})})}catch(e){}},300)}
-async function pullFromSupabase(){try{const r=await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main&select=data,updated_at',{headers:{apikey:SUPABASE_KEY}});const a=await r.json();if(!a||!a.length)return;const rm=a[0];const cloudTime=rm.updated_at||'';if(!rm.data||!rm.data.patients)return;if(!lastCloudTime||cloudTime>lastCloudTime){lastCloudTime=cloudTime;DATA=rm.data;saveData(DATA)}}catch(e){}}
-function startSyncPolling(){if(syncPollTimer)return;syncPollTimer=setInterval(async()=>{try{const r=await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main&select=data,updated_at',{headers:{apikey:SUPABASE_KEY}});const a=await r.json();if(!a||!a.length)return;const rm=a[0];const cloudTime=rm.updated_at||'';if(cloudTime&&cloudTime>lastCloudTime){lastCloudTime=cloudTime;DATA=rm.data;saveData(DATA);const pg=document.querySelector('.page.active');if(pg){const n=pg.id.replace('page-','');renderPage(n==='consultation'?'consultation':n)}}}catch(e){}},5000)}
+let DATA=loadData();let _dataVersion=DATA._v||0;let syncTimer=null,syncPollTimer=null;
+function persist(){_dataVersion++;DATA._v=_dataVersion;saveData(DATA);pushToSupabase()}
+async function pushToSupabase(){clearTimeout(syncTimer);syncTimer=setTimeout(async()=>{try{await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main',{method:'PATCH',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({data:DATA,updated_at:new Date().toISOString()})})}catch(e){}},500)}
+async function pullFromSupabase(){try{const r=await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main&select=data,updated_at',{headers:{apikey:SUPABASE_KEY}});const a=await r.json();if(!a||!a.length)return;const rm=a[0];const cd=rm.data;if(!cd||!cd.patients)return;const cv=cd._v||0;if(cv>_dataVersion){_dataVersion=cv;DATA=cd;saveData(DATA)}}catch(e){}}
+function startSyncPolling(){if(syncPollTimer)return;syncPollTimer=setInterval(async()=>{try{const r=await fetch(SUPABASE_URL+'/rest/v1/sync_data?id=eq.main&select=data,updated_at',{headers:{apikey:SUPABASE_KEY}});const a=await r.json();if(!a||!a.length)return;const cd=a[0].data;if(!cd||!cd.patients)return;const cv=cd._v||0;if(cv>_dataVersion){_dataVersion=cv;DATA=cd;saveData(DATA);const pg=document.querySelector('.page.active');if(pg){const n=pg.id.replace('page-','');renderPage(n==='consultation'?'consultation':n)}}}catch(e){}},5000)}
 pullFromSupabase().then(()=>startSyncPolling());
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
@@ -3158,4 +3158,59 @@ function esc(str) {
 // INIT
 // ============================================================
 // 修复数据：从实际咨询记录重新计算所有患者的已完成次数
-functio
+function repairPatientData() {
+  DATA.patients.forEach(p => {
+    // 修复：如果患者有住院咨询记录但类型不是 inpatient，自动修正
+    const inpatientCons = DATA.consultations.filter(c => c.patientId === p.id && c.type === 'inpatient');
+    if (inpatientCons.length > 0 && p.type !== 'inpatient') {
+      p.type = 'inpatient';
+    }
+    if (p.type === 'followup' || p.type === 'inpatient') {
+      const actualCount = DATA.consultations.filter(
+        c => c.patientId === p.id && (c.type === 'followup' || c.type === 'inpatient')
+      ).length;
+      if (p.completedSessions !== actualCount) {
+        p.completedSessions = Math.min(actualCount, p.totalSessions || actualCount);
+        if (p.totalSessions > 0) {
+          p.remainingSessions = p.totalSessions - p.completedSessions;
+        }
+      }
+    }
+  });
+  persist();
+}
+repairPatientData();
+
+// 迁移旧数据：为没有快照的旧记录补填快照字段
+function migrateOldRecords() {
+  let migrated = false;
+  DATA.patients.forEach(p => {
+    const patientRecords = DATA.consultations
+      .filter(c => c.patientId === p.id && (c.type === 'followup' || c.type === 'inpatient'))
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+    let running = 0;
+    patientRecords.forEach(c => {
+      if (c.totalAtTime == null) {
+        running++;
+        if (p.totalSessions > 0) running = Math.min(running, p.totalSessions);
+        c.totalAtTime = p.totalSessions || 0;
+        c.completedAtTime = running;
+        c.remainingAtTime = p.totalSessions > 0 ? p.totalSessions - running : null;
+        c.renewalAtTime = p.renewalCount || 0;
+        migrated = true;
+      }
+    });
+  });
+  if (migrated) persist();
+}
+migrateOldRecords();
+
+// 页面初始化（不依赖 Supabase）
+initCalendar();
+initVacationCalendar();
+initScheduleCalendar();
+renderDashboard();
+</script>
+
+</body>
+</html>
